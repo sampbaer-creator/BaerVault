@@ -1,5 +1,5 @@
-const CACHE = "bearvault-static-v1";
-const CORE = ["/offline.html", "/icon.png", "/apple-icon.png", "/manifest.webmanifest"];
+const CACHE = "bearvault-static-v2";
+const CORE = ["/offline.html", "/vault-mark.svg", "/icon.png", "/apple-icon.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));

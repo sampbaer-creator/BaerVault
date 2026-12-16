@@ -53,8 +53,8 @@
 :global(:root[data-theme="dark"]) .sidebarGlass {
   border-right-color: rgb(255 255 255 / 14%);
   background:
-    linear-gradient(160deg, rgb(15 86 73 / 62%), rgb(7 38 33 / 48%)),
-    radial-gradient(circle at 12% 8%, rgb(48 140 115 / 30%), transparent 34%);
+    linear-gradient(160deg, rgb(16 62 103 / 62%), rgb(7 36 63 / 48%)),
+    radial-gradient(circle at 12% 8%, rgb(28 92 145 / 30%), transparent 34%);
   box-shadow:
     14px 0 50px rgb(0 0 0 / 34%),
     inset -1px 0 0 rgb(255 255 255 / 12%),
@@ -382,7 +382,7 @@
     padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
     border: 0 !important;
     background:
-      radial-gradient(circle at 88% -20%, rgb(76 142 132 / 45%), transparent 42%),
+      radial-gradient(circle at 88% -20%, rgb(49 110 158 / 45%), transparent 42%),
       #071c42 !important;
     box-shadow: 0 8px 24px rgb(7 28 66 / 18%) !important;
     backdrop-filter: none;
@@ -684,8 +684,8 @@
     border-radius: 0;
     color: white;
     background:
-      radial-gradient(circle at 50% -30%, rgb(148 229 203 / 42%), transparent 58%),
-      linear-gradient(180deg, #0b6e63 0%, #075b51 100%) !important;
+      radial-gradient(circle at 50% -30%, rgb(174 204 227 / 42%), transparent 58%),
+      linear-gradient(180deg, #bc4c12 0%, #103e67 100%) !important;
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 36%),
       inset 0 -1px 0 rgb(255 255 255 / 10%) !important;
@@ -696,7 +696,7 @@
     position: absolute;
     inset: auto 0 -72px;
     height: 82px;
-    background: linear-gradient(180deg, rgb(11 110 99 / 62%) 0%, rgb(11 110 99 / 30%) 44%, transparent 100%);
+    background: linear-gradient(180deg, rgb(188 76 18 / 62%) 0%, rgb(188 76 18 / 30%) 44%, transparent 100%);
     opacity: 0;
     pointer-events: none;
     content: "";
@@ -728,7 +728,7 @@
   .mobileLink { position: relative; isolation: isolate; }
   .mobileLink > svg, .mobileLink > span:not(.mobileActiveIndicator) { position: relative; z-index: 1; }
   .mobileLinkActive { color:white;background:transparent;box-shadow:none; }
-  .mobileActiveIndicator { position:absolute;inset:9px auto 13px 0;z-index:0;border-radius:21px;background:linear-gradient(180deg,rgb(106 211 255 / 68%),rgb(34 147 233 / 64%));box-shadow:inset 0 1px 0 rgb(255 255 255 / 72%),inset 0 0 0 1px rgb(117 224 255 / 72%),0 8px 22px rgb(1 70 140 / 25%);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);pointer-events:none; }
+  .mobileActiveIndicator { position:absolute;inset:9px auto 13px 0;z-index:0;border-radius:21px;background:linear-gradient(180deg,rgb(174 204 227 / 68%),rgb(34 147 233 / 64%));box-shadow:inset 0 1px 0 rgb(255 255 255 / 72%),inset 0 0 0 1px rgb(174 204 227 / 72%),0 8px 22px rgb(1 70 140 / 25%);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);pointer-events:none; }
   .main:has(.mobilePager) { height: var(--visual-viewport-height, 100dvh); min-height: 0; padding: 0; overflow: hidden; }
   .mobilePager { width: 100%; height: 100%; overflow: hidden; touch-action: pan-y pinch-zoom; background: var(--app-background); }
   .mobilePagerTrack { display: flex; width: 300%; height: 100%; will-change: transform; }
@@ -766,8 +766,18 @@
   .mobileLinkActive { color: var(--app-accent); font-weight: 750; }
   .mobileActiveIndicator { inset: 5px auto auto 0; height: 54px; border-radius: 12px; background: var(--app-accent-soft); box-shadow: none; backdrop-filter: none; }
   .mobileLink:focus-visible { outline: 2px solid var(--app-focus); outline-offset: -2px; }
-  .mobileNav .mobileAdd { display: grid; place-items: center; justify-self: center; align-self: start; width: 56px; min-width: 56px; height: 56px; min-height: 56px; margin-top: -18px; padding: 0; border: 3px solid var(--app-surface); border-radius: 50%; color: #fff; background: #0b6e63; box-shadow: 0 7px 18px rgb(5 66 58 / 25%); text-decoration: none; }
+  .mobileNav .mobileAdd { display: grid; place-items: center; justify-self: center; align-self: start; width: 56px; min-width: 56px; height: 56px; min-height: 56px; margin-top: -18px; padding: 0; border: 3px solid var(--app-surface); border-radius: 50%; color: #fff; background: #bc4c12; box-shadow: 0 7px 18px rgb(11 49 84 / 25%); text-decoration: none; }
   .mobileNav .mobileAdd svg { display: block; }
   .mobileNav .mobileAdd:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 3px; }
 }
 
+
+
+@media(max-width:47.999rem){
+.shell .mobileHeader{background:var(--app-background)!important;color:var(--app-text-strong)!important;box-shadow:none!important;border:0}
+.shell .mobileTitle{color:var(--app-text-strong)!important}
+.shell .mobileNav .mobileAdd{background:#b84911;color:#fff}
+}
+.shell .quickAddControl{background:#b84911;color:white}
+
+.shell .brand :global(.vault-brand)>span{color:var(--app-text-strong)!important}

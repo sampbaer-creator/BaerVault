@@ -15,7 +15,7 @@
     ),
     radial-gradient(
       circle at 10% 90%,
-      rgb(49 95 80 / 10%),
+      rgb(21 80 126 / 10%),
       transparent 22rem
     ),
     #f8f8f9;
@@ -44,7 +44,7 @@
 }
 .step {
   margin: 0 0 10px;
-  color: #65756c;
+  color: #316e9e;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -53,7 +53,7 @@
 }
 .footer {
   margin: 0;
-  color: #7b8981;
+  color: #608fb5;
   font-size: 12px;
   text-align: center;
 }
@@ -128,3 +128,7 @@
   .illustration img { width: min(80%, 420px); height: auto; }
 }
 :global([data-theme="dark"]) .illustration { background: linear-gradient(145deg, var(--teal-9), var(--app-surface)); }
+
+
+.page{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#e47124 27%,transparent),transparent 56%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,#14548b 30%,transparent),transparent 65%),var(--app-background)}
+.authCard{background:var(--app-surface)!important;border-radius:26px!important}

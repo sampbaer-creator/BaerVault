@@ -3,6 +3,7 @@ import type { UpcomingPayment } from "@/lib/helpers/recurring";
 import type { SavingsGoal } from "@/lib/demo/goals";
 
 export type DashboardCategory = {
+  id?: string;
   name: string;
   value: number;
   planned: number;
@@ -34,6 +35,7 @@ export type DashboardFinancialAccount = Pick<
 >;
 
 export type DashboardViewModel = {
+  daily?: number[];
   month: string;
   income: number;
   spending: number;

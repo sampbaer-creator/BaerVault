@@ -1,7 +1,8 @@
 "use client";
 
 import { BudgetsWorkspace } from "@/features/budgets/BudgetsWorkspace";
-import { augustBudget, withDemoSpendingAccounts } from "@/lib/demo/mockFinanceData";
+import { useDemoLedger, updateDemo } from "./demoLedger";
+import { augustBudget } from "@/lib/demo/mockFinanceData";
 import { demoFinancialAccounts } from "@/lib/demo/accounts";
 import type { BudgetMonth } from "@/lib/demo/finance";
 import { forecastBudget } from "@/lib/helpers/budgetForecast";
@@ -47,16 +48,44 @@ const actions = {
 };
 
 export function DemoBudgets({ year = 2026, month = 8 }: { year?: number; month?: number }) {
-  const isFeaturedMonth = year === 2026 && month === 8;
+  const key = year + "-" + month;
   const label = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(Date.UTC(year, month - 1, 1)));
-  const source = isFeaturedMonth ? withDemoSpendingAccounts(augustBudget) : { categories: [], incomeEntries: [] };
+  const source = useDemoLedger(key);
+  const change = (fn: (categories: BudgetMonth["categories"]) => BudgetMonth["categories"]) =>
+    updateDemo(current => ({ ...current, categories: fn(current.categories) }), key);
   const budget: BudgetMonth & { year: number; monthNumber: number } = { ...source, month: label, year, monthNumber: month };
   return <BudgetsWorkspace
     key={`${year}-${month}`}
     initialBudget={budget}
     accounts={demoFinancialAccounts.map(({ id, name, institution, type }) => ({ id, name, institution, type }))}
     members={[{ userId: "demo-sam", name: "Sam", imageUrl: "" }, { userId: "demo-bailey", name: "Bailey", imageUrl: "" }]}
-    actions={actions}
+    actions={{
+      ...actions,
+      async addCategoryAction(input) {
+        const result = await actions.addCategoryAction(input);
+        change(categories => [...categories, result.data]);
+        return result;
+      },
+      updateBudgetCategoryAction(id, name, plannedAmount) {
+        change(categories => categories.map(item => item.id === id ? {...item, name, plannedAmount} : item));
+        return ok(undefined);
+      },
+      deleteBudgetCategoryAction(id) {
+        change(categories => categories.filter(item => item.id !== id));
+        return ok(undefined);
+      },
+      deleteBudgetEntryAction(id) {
+        change(categories => categories.map(item => ({...item, purchases:item.purchases.filter(p => p.id !== id)})));
+        return ok(undefined);
+      },
+      async saveBudgetEntryAction(input) {
+        const result = await actions.saveBudgetEntryAction(input);
+        const purchase = {...input, id:result.data.id, accountName:demoFinancialAccounts.find(a => a.id === input.accountId)?.name ?? null};
+        change(categories => categories.map(item => item.id === input.categoryId ?
+          {...item, purchases:[purchase, ...item.purchases.filter(p => p.id !== purchase.id)]} : item));
+        return result;
+      }
+    }}
   />;
 }

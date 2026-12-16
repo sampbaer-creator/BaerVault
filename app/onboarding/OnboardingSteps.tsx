@@ -43,19 +43,19 @@ export function OnboardingSteps({ step, period, existingCategories }: { step: "b
       }
     }
     setSaving(false);
-    router.push("/dashboard");
+    router.push(categories.length ? "/budget?add=purchase" : "/dashboard");
     router.refresh();
   }
   return <main className={styles.page}><section className={styles.card}>
-    <div className={styles.progress} aria-label={`Step ${step === "bank" ? 2 : 3} of 3`}><span>Household</span><i /><span className={step === "bank" ? styles.active : styles.done}>Connect bank</span><i /><span className={step === "budget" ? styles.active : ""}>Budget</span></div>
+    <div className={styles.progress} aria-label="Household setup"><span>Household</span><i /><span className={styles.active}>{step === "bank" ? "Optional connection" : "Budget"}</span></div>
     {step === "bank" ? <>
       <div className={styles.icon}><IconBuildingBank size={24} aria-hidden="true" /></div>
-      <p className={styles.eyebrow}>Step 2 of 3</p><h1>Connect a bank</h1>
+      <p className={styles.eyebrow}>Optional</p><h1>Connect a bank</h1>
       <p className={styles.intro}>Connect an account to bring in your transactions and see your real spending. You can also do this later.</p>
       {message && <p className={styles.stepMessage} role="status">{message}</p>}
       <div className={styles.stepActions}><BankConnectionButton className={styles.primaryAction} onMessage={(text, success) => { setMessage(text); if (success) goToBudget(); }} /><button type="button" className={styles.secondaryAction} onClick={goToBudget}>Skip for now</button></div>
     </> : <>
-      <p className={styles.eyebrow}>Step 3 of 3</p><h1>Set up your budget</h1>
+      <p className={styles.eyebrow}>Step 2 of 2</p><h1>Set up your budget</h1>
       <p className={styles.intro}>Start with these common categories. Adjust the amounts for your household, add more, or remove any you don&apos;t need.</p>
       <form className={styles.budgetForm} onSubmit={saveBudgets}>
         {categories.map((category) => <div className={styles.budgetRow} key={category.key}>
@@ -65,7 +65,7 @@ export function OnboardingSteps({ step, period, existingCategories }: { step: "b
         </div>)}
         <button type="button" className={styles.addCategory} onClick={() => setCategories((current) => [...current, { key: crypto.randomUUID(), name: "", plannedAmount: "" }])}><IconPlus size={17} aria-hidden="true" /> Add category</button>
         {error && <p className={styles.stepError} role="alert">{error}</p>}
-        <button className={styles.primaryAction} type="submit" disabled={saving}>{saving ? "Saving…" : "Finish and go to Home"}</button>
+        <button className={styles.primaryAction} type="submit" disabled={saving}>{saving ? "Saving…" : categories.length ? "Save and log a purchase" : "Go to Home"}</button>
       </form>
       <Link className={styles.laterLink} href="/dashboard">Set up my budget later</Link>
     </>}

@@ -22,13 +22,13 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   return (
     <main className={styles.page}>
       <section className={styles.card}>
-        <div className={styles.progress} aria-label="Step 1 of 3"><span className={styles.active}>1 of 3 · Household</span><i /><span>Connect bank</span><i /><span>Budget</span></div>
+        <div className={styles.progress} aria-label="Step 1 of 2"><span className={styles.active}>1 of 2 · Household</span><i /><span>Budget</span></div>
         <div className={styles.icon}><IconHome size={24} /></div>
-        <p className={styles.eyebrow}>Step 1 of 3</p>
+        <p className={styles.eyebrow}>Step 1 of 2</p>
         <h1>Set up your household</h1>
         <p className={styles.intro}>Create a household or select one you have joined. Everyone in the active household shares the same BaerVault data.</p>
         <div className={styles.clerkPanel}>
-          <OrganizationList hidePersonal skipInvitationScreen={false} afterCreateOrganizationUrl="/onboarding?step=bank" afterSelectOrganizationUrl="/dashboard" />
+          <OrganizationList hidePersonal skipInvitationScreen={false} afterCreateOrganizationUrl="/onboarding?step=budget" afterSelectOrganizationUrl="/dashboard" />
         </div>
         <p className={styles.note}>Invite your spouse during setup or later from your household settings.</p>
       </section>

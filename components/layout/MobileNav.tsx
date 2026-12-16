@@ -1,6 +1,8 @@
 "use client";
+import { MoreMenu } from "@/components/layout/MoreMenu";
 
 import Link from "next/link";
+import { PurchaseLink } from "@/components/ui/PurchaseLink";
 import { IconPlus } from "@tabler/icons-react";
 import { motion, type MotionValue, useMotionValue, useMotionValueEvent } from "motion/react";
 import { Fragment, useCallback, useEffect, useRef } from "react";
@@ -22,9 +24,9 @@ type MobileNavProps = {
 
 const links = primaryNavigation.filter(({ href }) => href !== "/household");
 
-export function MobileNav({ pathname, progress, activeIndex, navigate, pagerEnabled, selectedMonth, reviewCount = 0, tab }: MobileNavProps) {
+export function MobileNav({ pathname, progress, activeIndex, navigate, pagerEnabled, selectedMonth, reviewCount = 0 }: MobileNavProps) {
   const navRef = useRef<HTMLElement>(null);
-  const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const linkRefs = useRef<Array<HTMLElement | null>>([]);
   const bubbleX = useMotionValue(0);
   const bubbleWidth = useMotionValue(0);
 
@@ -58,9 +60,7 @@ export function MobileNav({ pathname, progress, activeIndex, navigate, pagerEnab
     return () => window.removeEventListener("resize", update);
   }, [positionBubble, progress]);
 
-  const addHref = pathname === "/accounts"
-    ? tab === "goals" ? "/accounts?tab=goals&add=goal" : "/accounts?add=account"
-    : selectedMonth ? withMonth("/budget?add=purchase", selectedMonth) : "/budget?add=purchase";
+  const addHref = "/budget?add=purchase";
 
   return (
       <nav ref={navRef} className={`${styles.mobileNav} mobile-nav-enhanced`} aria-label="Mobile sections">
@@ -68,8 +68,9 @@ export function MobileNav({ pathname, progress, activeIndex, navigate, pagerEnab
         {links.map(({ href, label, icon: Icon }, index) => {
           const isActive = pagerEnabled ? activeIndex === index : pathname === href;
 
+          if (index === 3) return <MoreMenu buttonRef={node => { linkRefs.current[index] = node; }} key={href} month={selectedMonth} active={isActive || pathname === "/settings" || pathname === "/household"}/>;
           return <Fragment key={href}>
-            {index === 2 && <Link className={styles.mobileAdd} href={selectedMonth && pathname !== "/accounts" ? withMonth(addHref, selectedMonth) : addHref} aria-label={pathname === "/accounts" ? tab === "goals" ? "Add goal" : "Add account" : "Add purchase"}><IconPlus size={24} aria-hidden="true" /></Link>}
+            {index === 2 && <PurchaseLink className={styles.mobileAdd} href={selectedMonth ? withMonth(addHref, selectedMonth) : addHref} aria-label="Add purchase"><IconPlus size={24} aria-hidden="true" /></PurchaseLink>}
             <Link
               className={`${styles.mobileLink} ${isActive ? styles.mobileLinkActive : ""}`}
               href={selectedMonth ? withMonth(href, selectedMonth) : href}

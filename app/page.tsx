@@ -64,7 +64,7 @@ const setupSteps = [
 const comparisonRows = [
   ["One household view instead of one spreadsheet per person", true, false],
   ["Budgets, accounts, goals, and investments in one workspace", true, false],
-  ["Bank sync so balances stay current automatically", true, false],
+  ["Manual spending with optional bank connections", true, false],
   ["Built specifically for shared household finances", true, false],
   ["Someone has to remember to update it every week", false, true],
 ] as const;
@@ -192,7 +192,7 @@ export default function Home() {
 
       <section className={styles.hero} id="product">
         <div className={styles.heroCopy}>
-          <h1>See where your money goes, together.</h1>
+          <h1>Know what’s left. Together.</h1>
           <p className={styles.lede}>
             Track spending, plan budgets, and see your accounts, goals, and
             investments in one shared household dashboard.
@@ -340,7 +340,7 @@ export default function Home() {
             {[
               "Unlimited accounts, budgets, and goals",
               "Shared household workspace",
-              "Bank sync via Plaid",
+              "Optional bank sync via Plaid",
               "Investment tracking",
               "Light and dark themes",
             ].map((item) => (

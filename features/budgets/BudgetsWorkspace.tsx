@@ -72,9 +72,9 @@ const popularCategoryGroups = [
   { label: "Transportation", color: "#c5aa12", categories: ["Gas", "Car Payment", "Insurance", "Maintenance", "Parking"] },
   { label: "Personal", color: "#bd0ee5", categories: ["Clothing", "Haircuts", "Shopping", "Personal Care"] },
   { label: "Entertainment", color: "#d20d18", categories: ["Movies", "Games", "Streaming", "Activities"] },
-  { label: "Health", color: "#08a85a", categories: ["Medical", "Dental", "Pharmacy", "Gym"] },
+  { label: "Health", color: "#1c5c91", categories: ["Medical", "Dental", "Pharmacy", "Gym"] },
   { label: "Financial", color: "#3678f5", categories: ["Savings", "Investing", "Debt Payments"] },
-  { label: "Travel", color: "#06a7b5", categories: ["Flights", "Hotels", "Vacation Spending"] },
+  { label: "Travel", color: "#1c5c91", categories: ["Flights", "Hotels", "Vacation Spending"] },
   { label: "Other", color: "#7d20ef", categories: ["Gifts", "Donations", "Pets", "Education", "Childcare", "Miscellaneous", "Uncategorized"] },
 ] as const;
 
@@ -111,16 +111,24 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
   const memberMap = useMemo(() => new Map(members.map((member) => [member.userId, member])), [members]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [quickDraft, setQuickDraft] = useState<QuickPurchaseDraft>({ ...emptyPurchase, categoryId: "" });
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("category"));
+  const [undoId, setUndoId] = useState<string | null>(null);
+  const defaultDate = () => {
+    const local = new Date().toLocaleDateString("sv-SE");
+    const prefix = initialBudget.year + "-" + String(initialBudget.monthNumber).padStart(2, "0");
+    if (pathname.startsWith("/demo") && prefix === "2026-08") return "2026-08-20";
+    return local.startsWith(prefix) ? local : prefix + "-01";
+  };
+  const [quickDraft, setQuickDraft] = useState<QuickPurchaseDraft>({ ...emptyPurchase, date: defaultDate(), categoryId: "" });
   const quickOpen = searchParams.get("add") === "purchase";
   const [editingPurchaseId, setEditingPurchaseId] = useState<string | null>(null);
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
-  const [plannedDraft, setPlannedDraft] = useState("");
+  const linkedCategory = categories.find(c => c.id === selectedId);
+  const [plannedDraft, setPlannedDraft] = useState(linkedCategory?.plannedAmount.toString() ?? "");
   const [editingPlanned, setEditingPlanned] = useState(false);
   const [addingCategory, setAddingCategory] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState({ name: "", plannedAmount: "" });
-  const [categoryNameDraft, setCategoryNameDraft] = useState("");
+  const [categoryNameDraft, setCategoryNameDraft] = useState(linkedCategory?.name ?? "");
   const [pendingDelete, setPendingDelete] = useState<{ kind: "entry" | "category"; id: string; label: string } | null>(null);
   const [reviewSource, setReviewSource] = useState<ReviewSource>("ledger");
   const [historyMonths, setHistoryMonths] = useState(6);
@@ -168,13 +176,19 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     setEditingPlanned(false);
     setShowPurchaseForm(false);
     setEditingPurchaseId(null);
-    setQuickDraft({ ...emptyPurchase, categoryId: category.id });
+    setQuickDraft({ ...emptyPurchase, date: defaultDate(), categoryId: category.id });
+  }
+
+  function refreshLedger() {
+    if (pathname.startsWith("/demo")) return;
+    router.refresh();
+    invalidateMobileShell();
   }
 
   function closeQuickAdd() {
     const query = new URLSearchParams(searchParams.toString());
     query.delete("add");
-    router.replace(`${pathname}${query.size ? `?${query}` : ""}`, { scroll: false });
+    window.history.replaceState(null, "", pathname + (query.size ? "?" + query : ""));
   }
 
   function updateSelected(updater: (category: BudgetCategory) => BudgetCategory) {
@@ -183,7 +197,8 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
 
   async function savePurchase(category: BudgetCategory, draft: Pick<QuickPurchaseDraft, "amount" | "description" | "date" | "accountId">, editingId: string | null, quick = false) {
     const amount = Number(draft.amount);
-    if (!Number.isFinite(amount) || amount <= 0 || !draft.description.trim()) return;
+    if (saving || !Number.isFinite(amount) || amount <= 0) return;
+    const description = draft.description.trim() || category.name;
     const previous = categories;
     const temporaryId = editingId ?? "pending-new-entry";
     const accountId = draft.accountId || null;
@@ -191,23 +206,35 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     setCategories((current) => current.map((item) => item.id === category.id ? {
       ...item,
       purchases: editingId
-        ? item.purchases.map((purchase) => purchase.id === editingId ? { ...purchase, amount, description: draft.description.trim(), date: draft.date, accountId, accountName } : purchase)
-        : [{ id: temporaryId, amount, description: draft.description.trim(), date: draft.date, accountId, accountName }, ...item.purchases],
+        ? item.purchases.map((purchase) => purchase.id === editingId ? { ...purchase, amount, description, date: draft.date, accountId, accountName } : purchase)
+        : [{ id: temporaryId, amount, description, date: draft.date, accountId, accountName }, ...item.purchases],
     } : item));
     setSaving(true); setError("");
-    const result = await actions.saveBudgetEntryAction({ id: editingId ?? undefined, categoryId: category.id, description: draft.description, amount, date: draft.date, accountId });
+    const result = await actions.saveBudgetEntryAction({ id: editingId ?? undefined, categoryId: category.id, description, amount, date: draft.date, accountId }).catch(() => ({ ok: false as const, error: "Could not save. Check your connection and try again." }));
     setSaving(false);
     if (!result.ok) { setCategories(previous); setError(result.error); return; }
+    if (!editingId) setUndoId(result.data.id);
     if (!editingId) setCategories((current) => current.map((item) => item.id === category.id ? { ...item, purchases: item.purchases.map((purchase) => purchase.id === temporaryId ? { ...purchase, id: result.data.id } : purchase) } : item));
-    if (quick) { setQuickDraft({ ...emptyPurchase, categoryId: "" }); closeQuickAdd(); }
+    if (quick) { setQuickDraft({ ...emptyPurchase, date: defaultDate(), categoryId: "" }); closeQuickAdd(); }
     setEditingPurchaseId(null);
     setShowPurchaseForm(false);
-    router.refresh(); invalidateMobileShell();
+    refreshLedger();
+  }
+
+  async function undoPurchase(id: string) {
+    if (saving) return;
+    setSaving(true);
+    const result = await actions.deleteBudgetEntryAction(id).catch(() => ({ok:false as const, error:"Unable to undo. Try again."}));
+    setSaving(false);
+    if (!result.ok) { setError(result.error); return; }
+    setCategories(current => current.map(category => ({...category, purchases:category.purchases.filter(item => item.id !== id)})));
+    setUndoId(null);
+    refreshLedger();
   }
 
   async function submitQuickPurchase(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const category = categories.find((item) => item.id === (quickDraft.categoryId || recentCategories[0]?.id));
+    const category = categories.find((item) => item.id === quickDraft.categoryId);
     if (category) await savePurchase(category, quickDraft, editingPurchaseId, true);
   }
 
@@ -222,7 +249,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     if (value >= 0 && selected) {
       const previous = categories; updateSelected((category) => ({ ...category, plannedAmount: value }));
       const result = await actions.updateBudgetCategoryAction(selected.id, categoryNameDraft, value);
-      if (!result.ok) { setCategories(previous); setError(result.error); } else { router.refresh(); invalidateMobileShell(); }
+      if (!result.ok) { setCategories(previous); setError(result.error); } else { refreshLedger(); }
     }
     setEditingPlanned(false);
   }
@@ -235,7 +262,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     if (!result.ok) { setError(result.error); return; }
     if (pendingDelete.kind === "entry") setCategories((current) => current.map((category) => ({ ...category, purchases: category.purchases.filter((purchase) => purchase.id !== pendingDelete.id) })));
     else { setCategories((current) => current.filter((category) => category.id !== pendingDelete.id)); setSelectedId(null); }
-    setPendingDelete(null); router.refresh(); invalidateMobileShell();
+    setPendingDelete(null); refreshLedger();
   }
 
   async function addCategory(event: FormEvent) {
@@ -249,7 +276,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     setCategories((current) => [...current.filter((category) => category.id !== result.data.id), result.data]);
     setCategoryDraft({ name: "", plannedAmount: "" });
     setAddingCategory(false);
-    router.refresh(); invalidateMobileShell();
+    refreshLedger();
   }
 
   async function requestAdvice() {
@@ -284,8 +311,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
         setAdviceError(result.error);
       } else {
         setCategories((current) => current.map((category) => category.id === existing.id ? { ...category, plannedAmount: amount } : category));
-        router.refresh();
-        invalidateMobileShell();
+        refreshLedger();
       }
     } else {
       const result = await actions.addCategoryAction({ year: initialBudget.year, month: initialBudget.monthNumber, name, plannedAmount: amount });
@@ -293,8 +319,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
         setAdviceError(result.error);
       } else {
         setCategories((current) => [...current.filter((category) => category.id !== result.data.id), result.data]);
-        router.refresh();
-        invalidateMobileShell();
+        refreshLedger();
       }
     }
     setApplyingAdvice(null);
@@ -331,26 +356,12 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
       </section>
       <section className={styles.mobileBudgetSummary} aria-label={`${initialBudget.month} budget summary`}>
         <div><strong>{currency.format(spending)}</strong><span>spent in {initialBudget.month.split(" ")[0]}</span></div>
-        <div className={styles.mobileBudgetRing} data-animate-ring-percent style={{"--used":`${planned?Math.min(spending/planned*100,100):0}%`} as React.CSSProperties}/>
+        <div className={styles.mobileBudgetRing} data-animate-ring-percent style={{"--used":`${planned?Math.min(spending/planned*100,100):0}%`} as React.CSSProperties}>{planned > 0 ? Math.round(spending/planned*100)+"%" : "—"}</div>
         <div><strong>{currency.format(planned)}</strong><span>total budget</span></div>
       </section>
 
       {error && <p className={styles.formError} role="alert">{error}</p>}
 
-      {actions.getBudgetAdviceAction && <section className={styles.advicePanel} aria-label="Monthly spending review">
-        <div className={styles.reviewControls}><label htmlFor="review-source">Source </label>
-        <select id="review-source" value={reviewSource} disabled={adviceLoading} onChange={(event) => { setReviewSource(event.target.value as ReviewSource); setAdvice(null); setAdviceError(""); }}>
-          <option value="ledger">{reviewSourceLabel("ledger")}</option>
-          <option value="bank">{reviewSourceLabel("bank")}</option>
-        </select>
-        <label htmlFor="review-history">Review history </label>
-        <select id="review-history" value={historyMonths} disabled={adviceLoading} onChange={(event) => { setHistoryMonths(Number(event.target.value)); setAdvice(null); setAdviceError(""); }}>
-          {Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1} prior {index === 0 ? "month" : "months"}</option>)}
-        </select>
-        </div>
-        <p className={styles.adviceDisclaimer}>Only when you click Review spending, this source is analyzed on the server using statistical estimates, no data sent to OpenAI or any other model provider. Bank estimates exclude identified transfers and card payments; provider classification may be incomplete. This review does not mark transactions reviewed or modify budgets. Each proposed category requires individual approval with Apply.</p>
-        <button type="button" className={styles.primaryButton} onClick={requestAdvice} disabled={adviceLoading}>{adviceLoading ? "Preparing review..." : "Review spending"}</button>
-      </section>}
       {actions.getBudgetAdviceAction && reviewSource === "ledger" && showAdviceBanner && !bannerDismissed && !advice && <aside className={styles.adviceBanner} role="status">
         <div><strong>Need a starting point?</strong><span>Use your recent spending history to draft this month&apos;s plan.</span></div>
         <div className={styles.adviceBannerActions}><button className={styles.primaryButton} type="button" onClick={requestAdvice} disabled={adviceLoading}>{adviceLoading ? "Preparing…" : "Review spending"}</button><button className={styles.dismissButton} type="button" onClick={() => setBannerDismissed(true)} aria-label="Dismiss spending forecast"><IconX size={16} /></button></div>
@@ -382,7 +393,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
 
       <div className={styles.referenceGrid}>
       <section className={`${styles.sheet} card`} aria-labelledby="categories-title">
-        <div className={styles.sheetHeading}><div><h3 id="categories-title">Spending plan</h3><p>Actuals are calculated from the purchases inside each category.</p></div><div className={styles.headingActions}>{actions.getBudgetAdviceAction && reviewSource === "ledger" && <button type="button" onClick={requestAdvice} disabled={adviceLoading}>{adviceLoading ? "Preparing…" : "Review spending"}</button>}<button type="button" onClick={() => setAddingCategory(true)}><IconPlus size={16} />Add category</button></div></div>
+        <div className={styles.sheetHeading}><div><h3 id="categories-title">Spending plan</h3><p>Select a category to see purchases or edit its limit.</p></div><div className={styles.headingActions}><button type="button" onClick={() => setAddingCategory(true)}><IconPlus size={16} />Add category</button></div></div>
         <div className={styles.tableHeader} aria-hidden="true"><span>Category</span><span>Budget / projected</span><span>Actual</span><span>Remaining / variance</span><span /></div>
         <div className={styles.rows}>
           <div className={styles.mobileTableHeader}><span>Category</span><span>Spent</span><span>Budget</span></div>
@@ -397,7 +408,22 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
       </aside>
       </div>
 
-      <QuickAddSheet opened={quickOpen || showPurchaseForm} onClose={() => { setShowPurchaseForm(false); closeQuickAdd(); }} onSubmit={submitQuickPurchase} draft={quickDraft} onChange={setQuickDraft} categories={recentCategories.map(({ id, name }) => ({ id, label: name }))} accounts={accounts.map(({ id, name }) => ({ id, label: name }))} secondary={[
+      {actions.getBudgetAdviceAction && <details className={styles.advicePanel} aria-label="Monthly spending review"><summary>Monthly review & forecasts</summary>
+        <div className={styles.reviewControls}><label htmlFor="review-source">Source </label>
+        <select id="review-source" value={reviewSource} disabled={adviceLoading} onChange={(event) => { setReviewSource(event.target.value as ReviewSource); setAdvice(null); setAdviceError(""); }}>
+          <option value="ledger">{reviewSourceLabel("ledger")}</option>
+          <option value="bank">{reviewSourceLabel("bank")}</option>
+        </select>
+        <label htmlFor="review-history">Review history </label>
+        <select id="review-history" value={historyMonths} disabled={adviceLoading} onChange={(event) => { setHistoryMonths(Number(event.target.value)); setAdvice(null); setAdviceError(""); }}>
+          {Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1} prior {index === 0 ? "month" : "months"}</option>)}
+        </select>
+        </div>
+        <p className={styles.adviceDisclaimer}>Only when you click Review spending, this source is analyzed on the server using statistical estimates, no data sent to OpenAI or any other model provider. Bank estimates exclude identified transfers and card payments; provider classification may be incomplete. This review does not mark transactions reviewed or modify budgets. Each proposed category requires individual approval with Apply.</p>
+        <button type="button" className={styles.primaryButton} onClick={requestAdvice} disabled={adviceLoading}>{adviceLoading ? "Preparing review..." : "Review spending"}</button>
+      </details>}
+      {undoId && <div className="vault-toast" role="status">Purchase saved <button disabled={saving} onClick={() => undoPurchase(undoId)}>Undo</button><button aria-label="Dismiss" onClick={() => setUndoId(null)}>×</button></div>}
+      <QuickAddSheet opened={quickOpen || showPurchaseForm} onClose={() => { setShowPurchaseForm(false); setEditingPurchaseId(null); setQuickDraft({ ...emptyPurchase, date: defaultDate(), categoryId: "" }); closeQuickAdd(); }} onSubmit={submitQuickPurchase} draft={quickDraft} onChange={setQuickDraft} categories={recentCategories.map(({ id, name }) => ({ id, label: name }))} accounts={accounts.map(({ id, name }) => ({ id, label: name }))} secondary={[
         { label: "Add income", href: `${pathname.startsWith("/demo") ? "/demo" : ""}/transactions?add=income` },
         { label: "Transfer", href: `${accountsPath}?add=account-transfer` },
         { label: "Add account", href: `${accountsPath}?add=account` },
@@ -415,7 +441,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
             <div><span>Remaining</span><strong className={categoryRemaining(selected) < 0 ? styles.over : ""}>{currency.format(categoryRemaining(selected))}</strong></div>
           </div>
 
-          <div className={styles.purchaseHeading}><div><IconReceipt size={17} /><h3>Purchases</h3></div><button type="button" onClick={() => { setShowPurchaseForm(true); setEditingPurchaseId(null); setQuickDraft({ ...emptyPurchase, categoryId: selected.id }); }}><IconPlus size={15} />Add purchase</button></div>
+          <div className={styles.purchaseHeading}><div><IconReceipt size={17} /><h3>Purchases</h3></div><button type="button" onClick={() => { setShowPurchaseForm(true); setEditingPurchaseId(null); setQuickDraft({ ...emptyPurchase, date: defaultDate(), categoryId: selected.id }); }}><IconPlus size={15} />Add purchase</button></div>
           <div className={styles.purchaseList}>
             {selected.purchases.map((purchase) => { const creator = purchase.createdByClerkUserId ? memberMap.get(purchase.createdByClerkUserId) : undefined; return <div className={styles.purchase} key={purchase.id}><div><strong>{purchase.description}</strong><span>{new Date(`${purchase.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · {purchase.accountName ?? "Account not assigned"}{creator ? ` · ${creator.name}` : ""}</span></div>{creator && <span className={styles.purchaseAvatar} aria-label={`Added by ${creator.name}`}>{creator.imageUrl ? <Image src={creator.imageUrl} alt="" width={30} height={30} unoptimized /> : creator.name.slice(0,1)}</span>}<strong>{currency.format(purchase.amount)}</strong><div className={styles.purchaseActions}><button type="button" onClick={() => editPurchase(purchase)} aria-label={`Edit ${purchase.description}`}><IconEdit size={16} /></button><button type="button" onClick={() => setPendingDelete({kind:"entry",id:purchase.id,label:purchase.description})} aria-label={`Delete ${purchase.description}`}><IconTrash size={16} /></button></div></div>; })}
           </div>

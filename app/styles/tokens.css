@@ -1,17 +1,17 @@
 :root {
   color-scheme: light;
-  --teal-0: #f1f7f4; --teal-1: #e4f0eb; --teal-2: #c9e1d8; --teal-3: #a6cbbd; --teal-4: #7eae9d;
-  --teal-5: #4f8977; --teal-6: #205b4d; --teal-7: #194b40; --teal-8: #123a31; --teal-9: #0b2a23;
-  --gray-0: #f8faf9; --gray-1: #eef2f1; --gray-2: #dfe7e4; --gray-3: #cbd6d2; --gray-4: #a4b2ad;
-  --gray-5: #788983; --gray-6: #596b65; --gray-7: #3c4f49; --gray-8: #283a35; --gray-9: #172823;
-  --success: #197a48; --success-soft: #e5f5eb; --success-on-soft: #145c39;
+  --teal-0: #f8f6f2; --teal-1: #eaf1f7; --teal-2: #deeaf3; --teal-3: #aecce3; --teal-4: #719ec1;
+  --teal-5: #316e9e; --teal-6: #082f56; --teal-7: #103e67; --teal-8: #0b3154; --teal-9: #07243f;
+  --gray-0: #f8f6f2; --gray-1: #f8f6f2; --gray-2: #eaf1f7; --gray-3: #deeaf3; --gray-4: #91b4d2;
+  --gray-5: #608fb5; --gray-6: #316e9e; --gray-7: #15507e; --gray-8: #103e67; --gray-9: #07243f;
+  --success: #13578c; --success-soft: #eaf1f7; --success-on-soft: #103e67;
   --warning: #8a6200; --warning-soft: #fff4d5; --warning-on-soft: #624600;
   --danger: #b83f37; --danger-soft: #fcebe8; --danger-on-soft: #8c2e28;
-  --info: #276a8a; --info-soft: #e7f3f8; --info-on-soft: #20536c;
+  --info: #1c5c91; --info-soft: #eaf1f7; --info-on-soft: #15507e;
   --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px; --radius-pill: 999px;
   --text-display: clamp(2.5rem, 6vw, 3rem); --text-h1: 1.75rem; --text-h2: 1.25rem; --text-h3: 1rem;
   --text-body: .9375rem; --text-small: .8125rem; --text-label: .75rem;
-  --shadow-1: 0 2px 12px rgb(23 40 35 / 6%); --shadow-2: 0 8px 28px rgb(23 40 35 / 14%); --shadow-3: 0 16px 48px rgb(23 40 35 / 20%);
+  --shadow-1: 0 2px 12px rgb(7 36 63 / 6%); --shadow-2: 0 8px 28px rgb(7 36 63 / 14%); --shadow-3: 0 16px 48px rgb(7 36 63 / 20%);
   --ease-standard: cubic-bezier(.2,.7,.2,1); --duration-fast: 150ms; --duration-base: 250ms;
   --font-system: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-heading: var(--font-system);
@@ -28,23 +28,23 @@
   --window-radius: 1.75rem;
   --control-height: 2.75rem;
   --bottom-nav-height: 76px;
-  --app-background: #f7f8f6;
+  --app-background: #f8f6f2;
   --app-surface: #fff;
-  --app-surface-raised: #eaf2ef;
-  --app-border: #d4e4df;
-  --app-text-strong: #153a34;
-  --app-text-muted: #4d625c;
-  --app-accent: #205b4d;
-  --app-accent-soft: #eaf3ef;
-  --app-focus: #205b4d;
-  --app-hover: #e8f3ef;
+  --app-surface-raised: #eaf1f7;
+  --app-border: #deeaf3;
+  --app-text-strong: #0b3154;
+  --app-text-muted: #1c5c91;
+  --app-accent: #082f56;
+  --app-accent-soft: #eaf1f7;
+  --app-focus: #082f56;
+  --app-hover: #eaf1f7;
   --app-danger: #c62f36;
-  --money-positive: #197a48;
+  --money-positive: #13578c;
   --money-negative: #b64d43;
   --status-amber: #8a6200;
-  --chart-primary: #205b4d;
-  --chart-secondary: #42a77f;
-  --chart-tertiary: #d8eee7;
+  --chart-primary: #082f56;
+  --chart-secondary: #4880ac;
+  --chart-tertiary: #eaf1f7;
   --chart-grid: var(--app-border);
   --chart-axis: var(--app-text-muted);
   --chart-tooltip: var(--app-surface);
@@ -95,31 +95,31 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --success: #6ddd91; --success-soft: #173b2a; --success-on-soft: #a8f0bf;
+  --success: #8dcfff; --success-soft: #0b3154; --success-on-soft: #c4dbee;
   --warning: #f6c66a; --warning-soft: #443713; --warning-on-soft: #ffdc91;
   --danger: #ff9686; --danger-soft: #472421; --danger-on-soft: #ffc0b5;
-  --info: #80c9e6; --info-soft: #173946; --info-on-soft: #b5e4f5;
+  --info: #aecce3; --info-soft: #0b3154; --info-on-soft: #deeaf3;
   --shadow-1: 0 2px 12px rgb(0 0 0 / 18%); --shadow-2: 0 8px 28px rgb(0 0 0 / 30%); --shadow-3: 0 16px 48px rgb(0 0 0 / 42%);
-  --app-background: #071c1a;
-  --app-surface: #102d29;
-  --app-surface-raised: #1b4039;
-  --app-border: #34594f;
-  --app-text-strong: #f1faf6;
-  --app-text-muted: #b5cec5;
-  --app-accent: #5ed8c3;
-  --app-accent-soft: #184a42;
-  --app-hover: #1b4039;
+  --app-background: #07243f;
+  --app-surface: #07243f;
+  --app-surface-raised: #0b3154;
+  --app-border: #15507e;
+  --app-text-strong: #f8f6f2;
+  --app-text-muted: #c4dbee;
+  --app-accent: #9bd9ff;
+  --app-accent-soft: #103e67;
+  --app-hover: #0b3154;
   --glass-surface: color-mix(in srgb, var(--app-surface) 76%, transparent);
   --glass-strong: color-mix(in srgb, var(--app-surface) 84%, transparent);
   --glass-border: rgb(255 255 255 / 13%);
   --shadow-glass: 0 22px 60px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 9%);
   --app-danger: #ff6961;
-  --money-positive: #6ddd91;
+  --money-positive: #8dcfff;
   --money-negative: #ff9686;
   --status-amber: #f6c66a;
-  --chart-primary: #5ed8c3;
-  --chart-secondary: #6ddd91;
-  --chart-tertiary: #1b5147;
+  --chart-primary: #9bd9ff;
+  --chart-secondary: #8dcfff;
+  --chart-tertiary: #103e67;
   --glass-highlight: rgb(255 255 255 / 8%);
   --shadow-surface: 0 2px 8px rgb(0 0 0 / 12%);
   --shadow-glass: 0 4px 20px rgb(0 0 0 / 20%);
@@ -132,4 +132,48 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-spatial-fast: 0ms; --motion-spatial-default: 0ms; --motion-spatial-slow: 0ms; --duration-fast: 0ms; --duration-base: 0ms; }
+}
+
+
+
+:root {
+  --app-background:#f5f1ea;
+  --app-surface:#fffdf9;
+  --app-surface-raised:#ede9e3;
+  --app-border:#e3ded6;
+  --app-text-strong:#092b4e;
+  --app-text-muted:#536476;
+  --app-accent:#124f84;
+  --app-accent-soft:#e0edf8;
+  --app-focus:#bd470a;
+  --app-hover:#ecf3fa;
+  --app-danger:#9d164a;
+  --money-positive:#115e9e;
+  --money-negative:#a21e4a;
+  --chart-primary:#145e98;
+  --chart-secondary:#de6922;
+  --chart-tertiary:#ffcfac;
+  --radius-panel:22px;
+  --radius-control:14px;
+  --vault-orange:#b3470c;
+  --vault-sunset:#ff984f;
+}
+:root[data-theme=dark] {
+  --app-background:#041526;
+  --app-surface:#0a233c;
+  --app-surface-raised:#123352;
+  --app-border:#224362;
+  --app-text-strong:#fff5e6;
+  --app-text-muted:#b3c8db;
+  --app-accent:#94cdfb;
+  --app-accent-soft:#143d61;
+  --app-focus:#ffab65;
+  --app-hover:#183f63;
+  --money-positive:#98d3ff;
+  --money-negative:#ff94b1;
+  --app-danger:#ff90b2;
+  --chart-primary:#8acbff;
+  --chart-secondary:#ff9048;
+  --chart-tertiary:#5b351f;
+  --vault-orange:#ffa262;
 }

@@ -82,7 +82,15 @@ export function createDashboardViewModel(
       createdByClerkUserId: item.createdByClerkUserId,
     }));
 
+  const daily = Array<number>(period ? new Date(period.year, period.month, 0).getDate() : 31).fill(0);
+  for (const category of budget.categories) {
+    for (const purchase of category.purchases) {
+      const day = Number(purchase.date.slice(8, 10));
+      if (day >= 1 && day <= daily.length) daily[day - 1] += purchase.amount;
+    }
+  }
   return {
+    daily,
     upcomingPayments,
     goals,
     leftToSpend: totalPlanned(budget) - spending,
@@ -104,6 +112,7 @@ export function createDashboardViewModel(
     ),
     categories: budget.categories
       .map((category) => ({
+        id: category.id,
         name: category.name,
         value: categoryActual(category),
         planned: category.plannedAmount,

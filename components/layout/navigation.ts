@@ -15,7 +15,7 @@ export type NavigationItem = {
 
 export const primaryNavigation: NavigationItem[] = [
   { href: "/dashboard", label: "Home", icon: IconHome },
-  { href: "/transactions", label: "Transactions", icon: IconArrowsExchange },
+  { href: "/transactions", label: "Activity", icon: IconArrowsExchange },
   { href: "/budget", label: "Budget", icon: IconPigMoney },
   { href: "/accounts", label: "Accounts", icon: IconBuildingBank },
   { href: "/household", label: "Household", icon: IconBuildingCommunity },

@@ -9,3 +9,6 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 supabase/.temp/
+
+# clerk configuration (can include secrets)
+/.clerk/

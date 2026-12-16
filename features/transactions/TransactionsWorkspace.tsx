@@ -1,4 +1,5 @@
 "use client";
+import { updateDemo } from "@/components/demo/demoLedger";
 
 import { Drawer } from "@mantine/core";
 import { useServerSnapshotState } from "@/lib/hooks/useServerSnapshotState";
@@ -121,6 +122,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
     event.preventDefault(); setSaving(true); setError(""); setSuccessMessage("");
     if (pathname.startsWith("/demo")) {
       const entry = { id: editingId ?? crypto.randomUUID(), source: draft.source.trim(), amount: Number(draft.amount), date: draft.date, owner: draft.owner };
+      updateDemo(data => ({...data, incomeEntries:[entry, ...data.incomeEntries.filter(i=>i.id !== entry.id)]}));
       setIncomeEntries((current) => [entry, ...current.filter((item) => item.id !== entry.id)]);
       setSaving(false); setOpen(false); return;
     }
@@ -175,6 +177,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
       const result = await saveBudgetEntryAction({ id:expenseDraft.id, categoryId:expenseDraft.categoryId, description:expenseDraft.description, amount, date:expenseDraft.date, accountId:expenseDraft.accountId });
       if (!result.ok) { setSaving(false); setError(result.error); return; }
     }
+    if (pathname.startsWith("/demo")) updateDemo(data => ({...data, categories:data.categories.map(c=>({...c, purchases:c.purchases.map(p=>p.id===expenseDraft.id ? {...p, description:expenseDraft.description.trim(), amount, date:expenseDraft.date} : p)}))}));
     setExpenseEntries((current) => current.map((entry) => entry.id === expenseDraft.id ? {...entry,description:expenseDraft.description.trim(),amount,date:expenseDraft.date} : entry));
     setSaving(false); setExpenseOpen(false);
     setSuccessMessage("Expense updated.");
@@ -220,6 +223,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
       const result = pendingDelete.incoming ? await deleteIncomeAction(pendingDelete.id) : await deleteBudgetEntryAction(pendingDelete.id);
       if (!result.ok) { setError(result.error); setPendingDelete(null); return; }
     }
+    if (pathname.startsWith("/demo")) updateDemo(data => ({...data, incomeEntries:data.incomeEntries.filter(i=>i.id!==pendingDelete.id), categories:data.categories.map(c=>({...c,purchases:c.purchases.filter(p=>p.id!==pendingDelete.id)}))}));
     if (pendingDelete.incoming) setIncomeEntries((current) => current.filter((entry) => entry.id !== pendingDelete.id));
     else setExpenseEntries((current) => current.filter((entry) => entry.id !== pendingDelete.id));
     setPendingDelete(null);
@@ -230,7 +234,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
   return <div className={styles.page}>
     {error && !open && !expenseOpen ? <p className={styles.error} role="alert">{error}</p> : null}
     {successMessage && !open && !expenseOpen ? <p className={styles.success} role="status" aria-live="polite">{successMessage}</p> : null}
-    {reviewItems.length > 0 && <section className={styles.reviewPanel} aria-labelledby="review-queue-title">
+    {reviewItems.length > 0 && <details className={styles.reviewPanel} aria-labelledby="review-queue-title"><summary>Imported transactions ({reviewItems.length})</summary>
       <header className={styles.reviewHeading}><div><span>New bank transactions</span><h2 id="review-queue-title">To review ({countUnreviewedTransactions(reviewItems)})</h2></div><button type="button" onClick={() => void markAllReviewed()} disabled={reviewBusy}>Mark all reviewed</button></header>
       <div className={styles.reviewList}>{reviewItems.map((item) => <SwipeActionRow key={item.id} editLabel="Change category" deleteLabel="Mark reviewed" onEdit={() => setRecategorizingId(item.id)} onDelete={() => void markReviewed(item.id)}><article className={styles.reviewRow}>
         <span className={styles.categoryIcon} aria-hidden="true"><IconReceipt size={19} /></span>
@@ -238,7 +242,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
         <b>{money.format(item.amount)}</b>
         <div className={styles.reviewActions}>{recategorizingId === item.id ? <><select aria-label={`Category for ${item.description}`} value={reviewCategory[item.id] ?? ""} onChange={(event) => setReviewCategory((current) => ({ ...current, [item.id]: event.target.value }))}><option value="">Choose category</option>{initialMonth.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select><button type="button" onClick={() => void recategorize(item.id)} disabled={reviewBusy || !reviewCategory[item.id]}>Save</button></> : <button type="button" onClick={() => setRecategorizingId(item.id)}>Change category</button>}<button type="button" onClick={() => void markReviewed(item.id)} disabled={reviewBusy} aria-label={`Mark ${item.description} reviewed`}><IconCheck size={17} aria-hidden="true" /> Reviewed</button></div>
       </article></SwipeActionRow>)}</div>
-    </section>}
+    </details>}
     {!visibleItems.length ? <p className={styles.emptyChart} role="status">{query ? "No transactions match your search." : "No transactions yet. Add income or a budget expense to get started."}</p> : null}
     <div className={styles.mobileSearch}><IconSearch size={23} aria-hidden="true"/><input value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions"/><button type="button" aria-label={`Filter transactions: ${filter}`} aria-expanded={filterOpen} aria-controls="transaction-filter-menu" onClick={()=>setFilterOpen((open)=>!open)}><Image src="/transaction-filter.png" alt="" width={22} height={22}/></button>{filterOpen&&<div className={styles.mobileFilterMenu} id="transaction-filter-menu" role="menu">{(["all","income","expenses"] as Filter[]).map((value)=><button type="button" role="menuitemradio" aria-checked={filter===value} key={value} onClick={()=>{setFilter(value);setFilterOpen(false)}}><span>{value==="all"?"All transactions":value==="income"?"Income":"Expenses"}</span>{filter===value&&<IconCheck size={17} aria-hidden="true"/>}</button>)}</div>}</div>
     <header className={styles.intro}><div><span>Household activity</span><h2>Every dollar, in one ledger.</h2><p>Income entered here also updates your Budget and Dashboard totals.</p></div><button className="btn btn-primary" onClick={() => launch()}><IconPlus size={16}/>Add income</button></header>

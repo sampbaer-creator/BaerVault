@@ -788,7 +788,7 @@ export function InvestmentsWorkspace({
               </div>
             </div>
             <div className={styles.portfolioChart}>
-              {mobileHistoryPoints && <svg className={styles.mobilePortfolioLine} viewBox="0 0 320 84" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mobile-investment-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#00b51a" stopOpacity=".16"/><stop offset="1" stopColor="#00b51a" stopOpacity="0"/></linearGradient></defs><polygon className="finance-chart-area" points={`0,84 ${mobileHistoryPoints} 320,84`} fill="url(#mobile-investment-fill)"/><polyline className="finance-chart-line" pathLength="1" points={mobileHistoryPoints} fill="none" stroke="#00b51a" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+              {mobileHistoryPoints && <svg className={styles.mobilePortfolioLine} viewBox="0 0 320 84" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mobile-investment-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#155e9c" stopOpacity=".16"/><stop offset="1" stopColor="#155e9c" stopOpacity="0"/></linearGradient></defs><polygon className="finance-chart-area" points={`0,84 ${mobileHistoryPoints} 320,84`} fill="url(#mobile-investment-fill)"/><polyline className="finance-chart-line" pathLength="1" points={mobileHistoryPoints} fill="none" stroke="#155e9c" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg>}
               {accountHistory.length ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={accountHistory}>

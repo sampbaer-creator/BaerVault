@@ -512,7 +512,7 @@
 :global(:root[data-theme="dark"]) .workspace {
   --accounts-blue: var(--chart-secondary);
   --accounts-blue-soft: var(--app-accent-soft);
-  --accounts-green: #79d4a5;
+  --accounts-green: #91b4d2;
   --accounts-green-soft: color-mix(in srgb, var(--money-positive) 18%, var(--app-surface));
   --accounts-orange: #ef9a9a;
   --accounts-orange-soft: color-mix(in srgb, var(--money-negative) 18%, var(--app-surface));
@@ -560,8 +560,8 @@
     border-radius: 19px;
     color: #fff;
     background:
-      radial-gradient(circle at 93% 0%, rgb(72 151 139 / 50%), transparent 38%),
-      linear-gradient(145deg, #071c42, #0a3157 64%, #174d5a);
+      radial-gradient(circle at 93% 0%, rgb(49 110 158 / 50%), transparent 38%),
+      linear-gradient(145deg, #071c42, #0a3157 64%, #103e67);
     box-shadow: 0 18px 42px rgb(7 28 66 / 18%);
   }
   .summaryHeader { align-items: stretch; flex-direction: column; gap: 12px; }
@@ -579,9 +579,9 @@
   .totalsGrid { margin-top: 15px; }
   .totalsGrid > div { border-right-color: rgb(255 255 255 / 13%); }
   .netWorthLine { bottom: 38px; }
-  .lineFill { fill: rgb(141 213 189 / 10%); }
-  .lineStroke { stroke: #8dd5bd; }
-  .linePoint { fill: #071c42; stroke: #8dd5bd; }
+  .lineFill { fill: rgb(174 204 227 / 10%); }
+  .lineStroke { stroke: #aecce3; }
+  .linePoint { fill: #071c42; stroke: #aecce3; }
   .summaryCaption { left: 18px; right: auto; }
   .groups { border-radius: 18px; box-shadow: 0 10px 30px rgb(19 38 63 / 5%); }
   .groupHeader { min-height: 52px; padding-inline: 15px; }
@@ -642,7 +642,7 @@
   .addButton { box-shadow: 0 12px 26px rgb(22 92 151 / 22%) !important; }
   .transferButton { border-color: var(--app-border); background: var(--app-surface); box-shadow: var(--shadow-surface); }
   .addButton svg, .transferButton svg { width: 24px; height: 24px; }
-  .netWorthCard { min-height: 226px !important; padding: 22px 18px; border: 0; border-radius: 16px; color: var(--app-text-strong); background: var(--app-surface); box-shadow: 0 12px 28px rgb(9 72 61 / 10%); }
+  .netWorthCard { min-height: 226px !important; padding: 22px 18px; border: 0; border-radius: 16px; color: var(--app-text-strong); background: var(--app-surface); box-shadow: 0 12px 28px rgb(11 49 84 / 10%); }
   .summaryHeader { align-items: center; text-align: center; }
   .summaryHeader > div > span, .totalsGrid span, .summaryCaption { color: var(--app-text-muted); }
   .summaryHeader > div > strong, .totalsGrid strong { color: var(--app-text-strong); }

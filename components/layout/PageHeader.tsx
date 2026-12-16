@@ -7,7 +7,9 @@ import {
   IconSearch,
   IconSettings,
 } from "@tabler/icons-react";
+import { BaerVaultLogo } from "@/components/brand/BaerVaultLogo";
 import Link from "next/link";
+import { PurchaseLink } from "@/components/ui/PurchaseLink";
 import { useRef, useState } from "react";
 
 import { ProfileMenu } from "@/components/ui/ProfileMenu";
@@ -104,14 +106,14 @@ export function PageHeader({
               </nav>
             )}
           </div>
-          <Link className={`${styles.periodControl} ${styles.quickAddControl}`} href={selectedMonth ? withMonth("/budget?add=purchase", selectedMonth) : "/budget?add=purchase"} aria-label="Add purchase"><IconPlus size={16} aria-hidden="true" /> Add purchase</Link>
+          <PurchaseLink className={`${styles.periodControl} ${styles.quickAddControl}`} href={selectedMonth ? withMonth("/budget?add=purchase", selectedMonth) : "/budget?add=purchase"} aria-label="Add purchase"><IconPlus size={16} aria-hidden="true" /> Add purchase</PurchaseLink>
           <ProfileMenu />
         </div>
       </header>
 
       <header className={`${styles.mobileHeader} glass-panel`}>
         <span className={styles.mobileMark}><ProfileMenu /></span>
-        <h1 className={styles.mobileTitle}>{pathname === "/dashboard" ? "BaerVault" : title}</h1>
+        <h1 className={styles.mobileTitle}>{pathname === "/dashboard" ? <BaerVaultLogo /> : title}</h1>
         <span className={styles.mobileProfile} />
       </header>
     </>

@@ -45,8 +45,8 @@
 :global(:root[data-theme="dark"]) .sidebarGlass {
   border-right-color: rgb(255 255 255 / 14%);
   background:
-    linear-gradient(160deg, rgb(15 86 73 / 62%), rgb(7 38 33 / 48%)),
-    radial-gradient(circle at 12% 8%, rgb(48 140 115 / 30%), transparent 34%);
+    linear-gradient(160deg, rgb(16 62 103 / 62%), rgb(7 36 63 / 48%)),
+    radial-gradient(circle at 12% 8%, rgb(28 92 145 / 30%), transparent 34%);
   box-shadow:
     14px 0 50px rgb(0 0 0 / 34%),
     inset -1px 0 0 rgb(255 255 255 / 12%),
@@ -225,7 +225,7 @@
     border-bottom: 0;
     color: #fff;
     background:
-      radial-gradient(circle at 88% -20%, rgb(76 142 132 / 45%), transparent 42%),
+      radial-gradient(circle at 88% -20%, rgb(49 110 158 / 45%), transparent 42%),
       #071c42;
     box-shadow: 0 8px 24px rgb(7 28 66 / 18%);
   }
@@ -262,7 +262,7 @@
     padding: 0 11px;
     border-color: rgb(255 255 255 / 18%);
     color: #071c42;
-    background: #fff;
+    background: var(--app-surface);
     box-shadow: 0 7px 18px rgb(0 0 0 / 14%);
   }
   .content main {
@@ -355,15 +355,15 @@
     padding: 14px max(22px,env(safe-area-inset-right)) 54px max(22px,env(safe-area-inset-left));
     border: 0; border-radius: 32px 32px 0 0;
     background:
-      radial-gradient(circle at 50% -30%, rgb(148 229 203 / 42%), transparent 58%),
-      linear-gradient(180deg, #0b6e63 0%, #075b51 100%);
+      radial-gradient(circle at 50% -30%, rgb(174 204 227 / 42%), transparent 58%),
+      linear-gradient(180deg, #bc4c12 0%, #103e67 100%);
     box-shadow:inset 0 1px 0 rgb(255 255 255 / 36%),inset 0 -1px 0 rgb(255 255 255 / 10%);
     backdrop-filter:blur(24px) saturate(145%);
     -webkit-backdrop-filter:blur(24px) saturate(145%);
   }
   .content > header::after {
     position:absolute;inset:auto 0 -72px;height:82px;
-    background:linear-gradient(180deg,rgb(11 110 99 / 62%) 0%,rgb(11 110 99 / 30%) 44%,transparent 100%);
+    background:linear-gradient(180deg,rgb(188 76 18 / 62%) 0%,rgb(188 76 18 / 30%) 44%,transparent 100%);
     opacity:0;pointer-events:none;content:"";
     transition:opacity 180ms cubic-bezier(0.23,1,0.32,1);
   }
@@ -388,7 +388,7 @@
   .mobileNav small { font-size: 13px; }
   .mobileNav a > svg, .mobileNav a > small { position:relative;z-index:1; }
   .mobileNav .active { color:white;background:transparent;box-shadow:none; }
-  .mobileActiveIndicator { position:absolute;inset:0;z-index:0;border-radius:21px;background:linear-gradient(180deg,rgb(106 211 255 / 68%),rgb(34 147 233 / 64%));box-shadow:inset 0 1px 0 rgb(255 255 255 / 72%),inset 0 0 0 1px rgb(117 224 255 / 72%),0 8px 22px rgb(1 70 140 / 25%);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);pointer-events:none; }
+  .mobileActiveIndicator { position:absolute;inset:0;z-index:0;border-radius:21px;background:linear-gradient(180deg,rgb(174 204 227 / 68%),rgb(34 147 233 / 64%));box-shadow:inset 0 1px 0 rgb(255 255 255 / 72%),inset 0 0 0 1px rgb(174 204 227 / 72%),0 8px 22px rgb(1 70 140 / 25%);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);pointer-events:none; }
 }
 .demoModeBar{display:none}
 @media(max-width:47.999rem){.demoModeBar{display:flex}.headerCopy small{display:none!important}.content>header strong{color:#fff!important;font-size:21px!important}.mobileMark{border:0!important;color:rgb(255 255 255 / 52%)!important;background:transparent!important;box-shadow:none!important}.mobileNav a{font-size:15px!important}.mobileNav small{font-size:15px!important}}
@@ -420,8 +420,33 @@
   .mobileNav .active { color: var(--app-accent); background: var(--app-accent-soft); font-weight: 750; }
   .mobileActiveIndicator { display: none; }
   .mobileNav a:focus-visible { outline: 2px solid var(--app-focus); outline-offset: -2px; }
-  .mobileNav .mobileAdd { display: grid; place-items: center; justify-self: center; align-self: start; width: 56px; min-width: 56px; height: 56px; min-height: 56px; margin-top: -18px; padding: 0; border: 3px solid var(--app-surface); border-radius: 50%; color: #fff; background: #0b6e63; box-shadow: 0 7px 18px rgb(5 66 58 / 25%); text-decoration: none; }
+  .mobileNav .mobileAdd { display: grid; place-items: center; justify-self: center; align-self: start; width: 56px; min-width: 56px; height: 56px; min-height: 56px; margin-top: -18px; padding: 0; border: 3px solid var(--app-surface); border-radius: 50%; color: #fff; background: #bc4c12; box-shadow: 0 7px 18px rgb(11 49 84 / 25%); text-decoration: none; }
   .mobileNav .mobileAdd svg { display: block; }
   .mobileNav .mobileAdd:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 3px; }
 }
 
+
+
+@media(max-width:47.999rem){
+.shell .demoModeBar{position:fixed;inset:calc(env(safe-area-inset-top) + 13px) 15px auto auto;z-index:50;height:34px;padding:0 6px 0 12px;gap:3px;color:var(--app-accent);background:var(--app-accent-soft);border-radius:30px;font-size:12px}
+.shell .demoModeBar a{position:static;color:inherit;width:30px;height:34px}
+.shell .demoModeBar svg{width:17px}
+.shell .content>header{top:0!important;inset-inline:0!important;padding-top:env(safe-area-inset-top)!important;height:calc(env(safe-area-inset-top) + 60px)!important;min-height:60px!important;background:var(--app-background)!important;color:var(--app-text-strong)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.shell .content>header strong{color:var(--app-text-strong)!important;font-size:18px!important;letter-spacing:-.04em}
+.shell .content main{padding-top:calc(env(safe-area-inset-top) + 66px)}
+}
+.desktopHeaderActions .createAccount:first-child{display:inline-flex;align-items:center;gap:6px;background:#b3440e;color:white;border-radius:14px;padding:10px 16px;font-weight:600}
+
+
+
+.shell .content>header .headerCopy :global(.vault-brand){display:inline-flex;align-items:center;gap:7px}
+.shell .content>header .headerCopy :global(.vault-brand) span,.sidebar .brand :global(.vault-brand) span{display:inline;width:auto;height:auto;padding:0;background:none;box-shadow:none;border:0}
+.shell .content>header .headerCopy :global(.vault-brand)>span>span,.sidebar .brand :global(.vault-brand)>span>span{color:var(--vault-orange)}
+
+
+
+@media(max-width:350px){.shell .content>header .headerCopy :global(.vault-brand){font-size:16px!important;gap:4px}.shell .demoModeBar{right:6px;padding:0 3px 0 8px}}
+
+.sidebar .brand :global(.vault-brand)>span{color:var(--app-text-strong)!important}
+.phoneBrand{display:none}
+@media(max-width:47.999rem){.phoneBrand{display:flex}.shell .content>header .desktopTitle{display:none!important}}

@@ -1,19 +1,22 @@
 "use client";
+import { MoreMenu } from "@/components/layout/MoreMenu";
 
 import {
-  IconHome,
+
   IconChevronDown,
   IconPlus,
   IconX,
 } from "@tabler/icons-react";
+import { BaerVaultLogo } from "@/components/brand/BaerVaultLogo";
 import Link from "next/link";
+import { PurchaseLink } from "@/components/ui/PurchaseLink";
 import { motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import styles from "./DemoShell.module.css";
 import { useMobilePageSwipe } from "@/components/layout/useMobilePageSwipe";
-import { primaryNavigation } from "@/components/layout/navigation";
+import { pageTitles, primaryNavigation } from "@/components/layout/navigation";
 import { ProfileMenu } from "@/components/ui/ProfileMenu";
 
 const mobileLinks = primaryNavigation.map((item) => ({
@@ -67,17 +70,14 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
       <a className={styles.skipLink} href="#demo-main-content">
         Skip to main content
       </a>
-      <div className={styles.demoModeBar}><strong>You&apos;re in demo mode</strong><Link href="/" aria-label="Exit demo"><IconX size={24}/></Link></div>
+      <div className={styles.demoModeBar}><strong>Demo</strong><Link href="/" aria-label="Exit demo"><IconX size={24}/></Link></div>
       <aside className={styles.sidebar}>
         <div
           className={`${styles.sidebarGlass} liquid-gl-pane`}
           aria-hidden="true"
         />
         <Link className={styles.brand} href="/">
-          <span>
-            <IconHome size={19} />
-          </span>
-          BaerVault
+          <BaerVaultLogo />
         </Link>
         <div className={styles.demoBadge}>Interactive demo</div>
         <nav>
@@ -89,7 +89,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
             >
               <Icon size={18} aria-hidden="true" />
               {label}
-              {href === "/demo/transactions" && <span className={styles.navBadge} aria-label="2 to review">2</span>}
+
             </Link>
           ))}
         </nav>
@@ -109,7 +109,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className={styles.sidebarFooter}>
           <strong>Demo Household</strong>
-          <small>Mock data only · never saved</small>
+          <small>Sample data · resets on reload</small>
           <Link href="/sign-up">Create your household</Link>
         </div>
       </aside>
@@ -117,18 +117,19 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
         <header>
           <span className={styles.mobileMark}><ProfileMenu demo /></span>
           <div className={styles.headerCopy}>
-            <strong>BaerVault</strong>
+            <div className={styles.phoneBrand}><BaerVaultLogo /></div>
+            <strong className={styles.desktopTitle}>{pageTitles[pathname.slice(5)] ?? "Home"}</strong>
             <small>Explore BaerVault without signing in</small>
           </div>
-          <span className={styles.desktopHeaderActions}><Link className={styles.createAccount} href="/demo/budget?add=purchase"><IconPlus size={16} aria-hidden="true" /> Add purchase</Link><Link className={styles.createAccount} href="/sign-up">Create account</Link><ProfileMenu demo /></span>
+          <span className={styles.desktopHeaderActions}><PurchaseLink className={styles.createAccount} href="/demo/budget?add=purchase"><IconPlus size={16} aria-hidden="true" /> Add purchase</PurchaseLink><Link className={styles.createAccount} href="/sign-up">Create account</Link><ProfileMenu demo /></span>
         </header>
         <main id="demo-main-content" ref={mainRef} tabIndex={-1} onPointerDown={swipe.onPointerDown} onPointerMove={swipe.onPointerMove} onPointerUp={swipe.onPointerUp} onPointerCancel={swipe.onPointerCancel}>
           {children}
         </main>
       </div>
       <nav ref={mobileNavRef} className={styles.mobileNav} aria-label="Demo mobile navigation">
-        {bottomLinks.map(({ href, label, icon: Icon }, index) => <Fragment key={href}>
-          {index === 2 && <Link className={styles.mobileAdd} href="/demo/budget?add=purchase" aria-label="Add purchase"><IconPlus size={24} aria-hidden="true" /></Link>}
+        {bottomLinks.map(({ href, label, icon: Icon }, index) => index === 3 ? <MoreMenu key={href} demo active={pathname === href || pathname === "/demo/settings" || pathname === "/demo/household"}/> : <Fragment key={href}>
+          {index === 2 && <PurchaseLink className={styles.mobileAdd} href="/demo/budget?add=purchase" aria-label="Add purchase"><IconPlus size={24} aria-hidden="true" /></PurchaseLink>}
           <Link
             href={href}
             prefetch={pathname === href ? false : undefined}
@@ -145,7 +146,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
             )}
             <Icon size={19} aria-hidden="true" />
             <small>{label}</small>
-            {href === "/demo/transactions" && <span className={styles.mobileNavBadge} aria-label="2 to review">2</span>}
+
           </Link>
         </Fragment>)}
       </nav>

@@ -5,7 +5,7 @@
   padding: 32px 18px;
   background:
     radial-gradient(circle at 50% 0, rgb(126 133 215 / 25%), transparent 30rem),
-    radial-gradient(circle at 8% 92%, rgb(49 95 80 / 10%), transparent 22rem),
+    radial-gradient(circle at 8% 92%, rgb(21 80 126 / 10%), transparent 22rem),
     #f8f8f9;
 }
 .page { color: var(--app-text-strong); background: radial-gradient(circle at 50% 4%, color-mix(in srgb, var(--app-accent) 16%, transparent), transparent 30rem), var(--app-background); }
@@ -31,7 +31,7 @@
   justify-content: center;
   gap: 9px;
   margin-bottom: 34px;
-  color: #89958e;
+  color: #608fb5;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -46,11 +46,11 @@
 .progress i {
   width: 28px;
   height: 1px;
-  background: #dbe3dc;
+  background: #deeaf3;
 }
 .progress .done,
 .progress .active {
-  color: #2d684f;
+  color: #15507e;
 }
 .icon {
   display: grid;
@@ -60,14 +60,14 @@
   margin: 0 auto 18px;
   border-radius: 14px;
   color: white;
-  background: linear-gradient(145deg, #0b6e63, #085047);
+  background: linear-gradient(145deg, #bc4c12, #0b3154);
   box-shadow:
     0 12px 28px rgb(17 20 57 / 22%),
     inset 0 1px 0 rgb(255 255 255 / 28%);
 }
 .eyebrow {
   margin: 0 0 8px;
-  color: #3c755e;
+  color: #1c5c91;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.1em;
@@ -85,7 +85,7 @@
 .intro {
   max-width: 430px;
   margin: 14px auto 30px;
-  color: #66736b;
+  color: #316e9e;
   line-height: 1.6;
   text-align: center;
 }
@@ -96,21 +96,21 @@
 .form > label,
 .form legend {
   margin-bottom: 8px;
-  color: #34443b;
+  color: #103e67;
   font-size: 13px;
   font-weight: 700;
 }
 .form > input {
   height: 48px;
   padding: 0 14px;
-  border: 1px solid #cfd9d1;
+  border: 1px solid #deeaf3;
   border-radius: 10px;
-  color: #17211b;
-  background: white;
+  color: #07243f;
+  background: var(--app-surface);
   font: inherit;
 }
 .form > input:focus {
-  outline: 2px solid #4d886f;
+  outline: 2px solid #316e9e;
   outline-offset: 2px;
 }
 .form fieldset {
@@ -137,24 +137,24 @@
   justify-content: center;
   gap: 4px;
   padding: 12px;
-  border: 1px solid #dbe3dc;
+  border: 1px solid #deeaf3;
   border-radius: 11px;
-  background: #fafbfa;
+  background: #f8f6f2;
 }
 .options strong {
   font-size: 13px;
 }
 .options small {
-  color: #758179;
+  color: #4880ac;
   font-size: 11px;
 }
 .options input:checked + span {
-  border-color: #397259;
-  outline: 1px solid #397259;
-  background: #eef5f0;
+  border-color: #1c5c91;
+  outline: 1px solid #1c5c91;
+  background: #f8f6f2;
 }
 .options input:focus-visible + span {
-  outline: 2px solid #397259;
+  outline: 2px solid #1c5c91;
   outline-offset: 2px;
 }
 .form button {
@@ -166,7 +166,7 @@
   border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 12px;
   color: white;
-  background: linear-gradient(145deg, #0b6e63, #085047);
+  background: linear-gradient(145deg, #bc4c12, #0b3154);
   box-shadow:
     0 12px 28px rgb(17 20 57 / 22%),
     inset 0 1px 0 rgb(255 255 255 / 28%);
@@ -180,7 +180,7 @@
 .intro, .note, .progress { color: var(--app-text-muted); }
 .stepActions, .budgetForm { display: grid; gap: 12px; }
 .primaryAction, .secondaryAction, .addCategory { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
-.primaryAction { border: 0; color: #fff; background: #0b6e63; }
+.primaryAction { border: 0; color: #fff; background: #bc4c12; }
 .primaryAction:disabled { opacity: .6; cursor: not-allowed; }
 .secondaryAction, .addCategory { border: 1px solid var(--app-border); color: var(--app-text-strong); background: var(--app-background); }
 .stepMessage { color: var(--money-positive); text-align: center; }
@@ -193,7 +193,7 @@
 .card :is(button, input, a):focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
 .note {
   margin: 17px 0 0;
-  color: #859088;
+  color: #608fb5;
   font-size: 12px;
   text-align: center;
 }

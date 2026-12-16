@@ -38,3 +38,45 @@ table, strong, b { font-variant-numeric: tabular-nums; }
   .card, [class*="Panel"], [class*="Card"], [class*="Row"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--app-surface) !important; }
 }
 @media (prefers-contrast: more) { :root { --app-border: currentColor; } }
+
+
+.vault-more{display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:11px;gap:2px;color:var(--app-text-muted);min-width:0;min-height:52px;border:0;background:none;z-index:2}
+.vault-more[data-active=true]{color:var(--app-accent);background:var(--app-accent-soft);border-radius:14px}
+.vault-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.vault-menu a{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;background:var(--app-surface-raised);color:var(--app-text-strong);border-radius:18px;padding:18px 10px}
+.vault-menu svg{color:var(--app-accent)}
+.vault-toast{position:fixed;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:12px;white-space:nowrap;padding:6px 18px;color:white;background:#06294a;border-radius:18px;box-shadow:0 12px 38px #09172635;font-size:14px}
+.vault-toast button{color:#ffb476;font-weight:650;min-height:44px}
+main details>summary{cursor:pointer;font-size:14px;font-weight:600}
+main details[open]>summary{margin-bottom:14px}
+@media(prefers-reduced-motion:no-preference){
+main>*,main details[open]>:not(summary),.vault-menu a,.mantine-Drawer-body>form{animation:vault-enter .32s cubic-bezier(.2,.75,.19,1) backwards}
+.vault-menu a:nth-child(n+3){animation-delay:45ms}
+.vault-menu a:nth-child(n+5){animation-delay:90ms}
+button,nav a,main a{transition:scale .17s ease,background-color .2s,color .2s,box-shadow .2s}
+button:active,nav a:active,main a:active{scale:.965}
+@keyframes vault-enter{from{opacity:0;translate:0 9px}}
+}
+
+
+
+nav button.vault-more{display:flex!important;position:relative;visibility:visible;opacity:1;font:600 11px var(--font-system);background:transparent;color:var(--app-text-muted)}
+nav button.vault-more[data-active=true]{color:var(--app-accent)}
+@media(max-width:47.999rem){.vault-toast{bottom:auto;top:calc(68px + env(safe-area-inset-top))}}
+
+
+
+body nav button.vault-more{flex-direction:column;min-width:0;gap:2px;padding:5px 2px;font-size:10px}
+body nav button.vault-more svg{display:block}
+.mantine-Drawer-title,.mantine-Modal-title{font-size:18px;font-weight:650;letter-spacing:-.03em}
+@media(prefers-reduced-motion:no-preference){
+[data-animate-progress]{transform-origin:left;animation:vault-fill .55s cubic-bezier(.2,.8,.25,1)}
+@keyframes vault-fill{from{transform:scaleX(0)}}
+}
+
+
+
+body .vault-brand{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font-weight:760;letter-spacing:-.045em;font-size:19px;color:var(--app-text-strong)}
+body .vault-brand img{width:34px;height:34px;flex:none;border-radius:9px}
+body .vault-brand>span>span{color:var(--vault-orange)}
+@media(max-width:47.999rem){body .vault-brand img{width:28px;height:28px}}

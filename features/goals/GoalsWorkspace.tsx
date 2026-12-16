@@ -15,7 +15,7 @@ import { SHELL_QUICK_ADD_EVENT, type ShellQuickAddAction } from "@/lib/helpers/s
 import { useSearchParams } from "next/navigation";
 
 const emptyDraft = { name: "", targetAmount: "", savedAmount: "", targetDate: "", monthlyContribution: "" };
-const colors = ["#4f8389", "#d4af37", "#000080", "#5e191a", "#cfac87", "#e8b00f"];
+const colors = ["#125a91", "#ed762f", "#082f56", "#951b50", "#ae5a2b", "#6ca7d2"];
 
 export function GoalsWorkspace({ initialGoals }: { initialGoals: SavingsGoal[] }) {
   const currency = useCurrencyFormatter();
@@ -82,7 +82,7 @@ export function GoalsWorkspace({ initialGoals }: { initialGoals: SavingsGoal[] }
     {goals.length ? <section className={styles.grid} aria-label="Savings goals">{goals.map((goal, index) => {
       const progress = Math.min(100, Math.round(goal.savedAmount / goal.targetAmount * 100));
       const remaining = Math.max(0, goal.targetAmount - goal.savedAmount);
-      return <article className={styles.goal} key={goal.id}>
+      return <article className={styles.goal} key={goal.id} data-complete={remaining === 0}>
         <div className={styles.goalHead}><div className={styles.ring} data-animate-ring-progress style={{ "--progress": `${progress}%`, "--ring": colors[index % colors.length] } as React.CSSProperties}><strong>{progress}%</strong></div><div><h3>{goal.name}</h3><span>{goal.targetDate ? `Target ${new Date(`${goal.targetDate}T12:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" })}` : "No deadline"}</span></div><button aria-label={`Edit ${goal.name}`} onClick={() => launch(goal)}><IconEdit size={16}/></button></div>
         <p className={styles.amount}>{currency.format(goal.savedAmount)}</p><span className={styles.detail}>of {currency.format(goal.targetAmount)} · {currency.format(remaining)} to go</span>
         <div className={styles.footer}><span>{currency.format(goal.monthlyContribution)}/mo</span><button onClick={() => setPendingDelete(goal)}><IconTrash size={15}/>Delete</button></div>
