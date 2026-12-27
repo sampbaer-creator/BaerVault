@@ -11,6 +11,8 @@ const months = new Map<string, BudgetMonth>();
 const subscribers = new Set<() => void>();
 const initial = (key: string) => key === "2026-8" ? seed : empty;
 
+export const getDemoBudget=(key="2026-8")=>months.get(key)??initial(key);
+
 export function updateDemo(change: (month: BudgetMonth) => BudgetMonth, key = "2026-8") {
   months.set(key, change(months.get(key) ?? initial(key)));
   subscribers.forEach(notify => notify());

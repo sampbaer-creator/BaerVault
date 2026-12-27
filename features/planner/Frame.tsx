@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
+import { Composer } from "@/features/assistant/Composer";
 import { ProfileMenu } from "@/components/ui/ProfileMenu";
 import { PurchaseLink } from "@/components/ui/PurchaseLink";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
@@ -184,10 +185,14 @@ export function Frame({
   demo = false,
   children,
   reviewCount = 0,
+  workspace = "demo",
+  geminiReady = false,
 }: {
   demo?: boolean;
   children: React.ReactNode;
   reviewCount?: number;
+  workspace?: string;
+  geminiReady?: boolean;
 }) {
   return (
     <div className="bv-frame">
@@ -200,6 +205,14 @@ export function Frame({
       <main id="main-content" tabIndex={-1}>
         {children}
       </main>
+      <Suspense>
+        <Composer
+          key={workspace}
+          workspace={workspace}
+          demo={demo}
+          geminiReady={geminiReady}
+        />
+      </Suspense>
     </div>
   );
 }

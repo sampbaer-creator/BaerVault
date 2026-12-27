@@ -19,5 +19,5 @@ export default async function ProtectedAppLayout({ children }: { children: React
   } catch {
     reviewCount = 0;
   }
-  return <AppShell reviewCount={reviewCount}>{children}</AppShell>;
+  return <AppShell geminiReady={Boolean(process.env.GEMINI_API_KEY)} workspace={orgId+":"+userId} reviewCount={reviewCount}>{children}</AppShell>;
 }
