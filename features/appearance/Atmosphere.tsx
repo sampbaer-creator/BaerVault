@@ -38,16 +38,16 @@ export function Atmosphere({ minimal = false }: { minimal?: boolean }) {
     const contrast = window.matchMedia("(prefers-contrast: more)");
     const root = document.documentElement;
     let cleanup = () => {};
+    let cancelLaunch = () => {};
+    const eligible = () =>
+      !reduced.matches &&
+      !transparency.matches &&
+      !contrast.matches &&
+      document.visibilityState !== "hidden";
     const launch = () => {
       cleanup();
       cleanup = () => {};
-      if (
-        reduced.matches ||
-        transparency.matches ||
-        contrast.matches ||
-        document.visibilityState === "hidden"
-      )
-        return;
+      if (!eligible()) return;
       const gl = canvas.getContext("webgl", {
         alpha: false,
         antialias: false,
@@ -66,12 +66,21 @@ export function Atmosphere({ minimal = false }: { minimal?: boolean }) {
       let frame = 0,
         visible = false,
         stopped = false,
-        last = -1000;
+        timer = 0;
+      let disconnectResize = () => {};
+      let pauseUntil = 0;
+      const onInteraction = () => {
+        pauseUntil = performance.now() + 240;
+      };
       let quality = narrow.matches ? 0.65 : 0.55;
       let slowFrames = 0;
       const destroy = () => {
         stopped = true;
         cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+        disconnectResize();
+        document.removeEventListener("pointerdown", onInteraction);
+        document.removeEventListener("keydown", onInteraction);
         canvas.removeAttribute("data-rendering");
         if (vertex) gl.deleteShader(vertex);
         if (fragment) gl.deleteShader(fragment);
@@ -132,47 +141,72 @@ export function Atmosphere({ minimal = false }: { minimal?: boolean }) {
       const dark = gl.getUniformLocation(program, "uDark");
       const particles = gl.getUniformLocation(program, "uParticles");
       gl.uniform1f(gl.getUniformLocation(program, "uMinimal"), minimal ? 1 : 0);
+      let w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      let lastWidth = 0,
+        lastHeight = 0;
+      const resizeObserver = new ResizeObserver(([entry]) => {
+        w = entry.contentRect.width;
+        h = entry.contentRect.height;
+      });
+      resizeObserver.observe(canvas);
+      disconnectResize = () => resizeObserver.disconnect();
+      document.addEventListener("pointerdown", onInteraction, {
+        passive: true,
+      });
+      document.addEventListener("keydown", onInteraction);
       const resize = () => {
-        const w = canvas.clientWidth,
-          h = canvas.clientHeight;
         if (!w || !h) return false;
         const scale = Math.min(quality, Math.sqrt(260000 / (w * h)));
         const width = Math.max(1, Math.round(w * scale)),
           height = Math.max(1, Math.round(h * scale));
-        if (canvas.width !== width || canvas.height !== height) {
+        if (lastWidth !== width || lastHeight !== height) {
           canvas.width = width;
           canvas.height = height;
+          gl.viewport(0, 0, width, height);
+          gl.uniform2f(resolution, width, height);
+          lastWidth = width;
+          lastHeight = height;
         }
-        gl.viewport(0, 0, width, height);
-        gl.uniform2f(resolution, width, height);
         return true;
+      };
+      const scheduleFrame = (delay: number) => {
+        timer = window.setTimeout(() => {
+          if (!stopped && visible) frame = requestAnimationFrame(draw);
+        }, delay);
       };
       const draw = (now: number) => {
         if (stopped || !visible || gl.isContextLost()) return;
-        if (now - last >= 1000 / (narrow.matches ? 16 : 20)) {
-          const before = performance.now();
-          if (resize()) {
-            gl.uniform1f(time, (now / 1000) % 600);
-            gl.uniform1f(dark, root.dataset.theme === "dark" ? 1 : 0);
-            gl.uniform1f(particles, 1);
-            gl.drawArrays(gl.TRIANGLES, 0, 3);
-            if (canvas.dataset.rendering !== "true")
-              canvas.dataset.rendering = "true";
-          }
-          const cost = performance.now() - before;
-          if (cost > 20) slowFrames++;
-          else slowFrames = Math.max(0, slowFrames - 1);
-          if (slowFrames > 6) {
-            quality = Math.max(0.35, quality * 0.8);
-            slowFrames = 0;
-          }
-          last = now;
+        // Keep pointer/keyboard input and route rendering ahead of decoration.
+        if (now < pauseUntil) {
+          scheduleFrame(Math.max(30, pauseUntil - now));
+          return;
         }
-        frame = requestAnimationFrame(draw);
+        const before = performance.now();
+        if (resize()) {
+          gl.uniform1f(time, (now / 1000) % 600);
+          gl.uniform1f(dark, root.dataset.theme === "dark" ? 1 : 0);
+          gl.uniform1f(particles, 1);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (canvas.dataset.rendering !== "true")
+            canvas.dataset.rendering = "true";
+        }
+        const cost = performance.now() - before;
+        if (cost > 20) slowFrames++;
+        else slowFrames = Math.max(0, slowFrames - 1);
+        if (slowFrames > 6) {
+          quality = Math.max(0.35, quality * 0.8);
+          slowFrames = 0;
+        }
+        // Timer + RAF avoids waking JS on every display refresh.
+        scheduleFrame(
+          Math.max(0, 1000 / (narrow.matches ? 14 : 20) - cost - 8),
+        );
       };
       const observer = new IntersectionObserver(
         ([entry]) => {
           visible = entry.isIntersecting;
+          window.clearTimeout(timer);
           cancelAnimationFrame(frame);
           if (visible && !stopped) frame = requestAnimationFrame(draw);
         },
@@ -184,25 +218,41 @@ export function Atmosphere({ minimal = false }: { minimal?: boolean }) {
         destroy();
       };
     };
+    const scheduleLaunch = () => {
+      cancelLaunch();
+      cleanup();
+      cleanup = () => {};
+      if (!eligible()) return;
+      if (typeof window.requestIdleCallback === "function") {
+        const idle = window.requestIdleCallback(launch, { timeout: 1500 });
+        cancelLaunch = () => window.cancelIdleCallback(idle);
+      } else {
+        const timer = window.setTimeout(launch, 400);
+        cancelLaunch = () => window.clearTimeout(timer);
+      }
+    };
     const onLoss = (event: Event) => {
       event.preventDefault();
+      cancelLaunch();
       cleanup();
+      cleanup = () => {};
     };
     canvas.addEventListener("webglcontextlost", onLoss);
-    canvas.addEventListener("webglcontextrestored", launch);
-    reduced.addEventListener("change", launch);
-    transparency.addEventListener("change", launch);
-    contrast.addEventListener("change", launch);
-    document.addEventListener("visibilitychange", launch);
-    launch();
+    canvas.addEventListener("webglcontextrestored", scheduleLaunch);
+    reduced.addEventListener("change", scheduleLaunch);
+    transparency.addEventListener("change", scheduleLaunch);
+    contrast.addEventListener("change", scheduleLaunch);
+    document.addEventListener("visibilitychange", scheduleLaunch);
+    scheduleLaunch();
     return () => {
+      cancelLaunch();
       cleanup();
       canvas.removeEventListener("webglcontextlost", onLoss);
-      canvas.removeEventListener("webglcontextrestored", launch);
-      reduced.removeEventListener("change", launch);
-      transparency.removeEventListener("change", launch);
-      contrast.removeEventListener("change", launch);
-      document.removeEventListener("visibilitychange", launch);
+      canvas.removeEventListener("webglcontextrestored", scheduleLaunch);
+      reduced.removeEventListener("change", scheduleLaunch);
+      transparency.removeEventListener("change", scheduleLaunch);
+      contrast.removeEventListener("change", scheduleLaunch);
+      document.removeEventListener("visibilitychange", scheduleLaunch);
     };
   }, [preferences.atmosphere, minimal]);
 

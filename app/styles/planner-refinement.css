@@ -1,0 +1,468 @@
+/* BaerVault's own paper-and-ink system: a quiet planner with warm accent,
+   restrained depth, and stable, native-sized controls across finance and life. */
+:root {
+  --app-background: #f4f2ed;
+  --app-surface: #fffefa;
+  --app-surface-raised: #efede6;
+  --app-text-strong: #292f2a;
+  --app-text-muted: #626963;
+  --app-accent: #3e6553;
+  --app-accent-soft: #e4ede5;
+  --app-hover: #edece5;
+  --app-border: #dedfd6;
+  --app-focus: #a0542c;
+  --vault-orange: #a0542c;
+  --bv-selected: #f2e3d3;
+  --bv-selected-text: #70432a;
+  --bv-material-back: #f4f2ed;
+  --bv-material-paper: #fffefa;
+  --bv-material-edge: #e3e2da;
+  --bv-material-contact: #423b2c0a;
+  --bv-material-float: #423b2c14;
+  --bv-bg: #f4f2ed;
+  --bv-pane: #fffefa;
+  --bv-rim: #e3e2da;
+  --bv-shadow: 0 2px 8px #423b2c08;
+  --panel-glass-surface: var(--app-surface);
+  --panel-glass-blur: none;
+  --panel-glass-shadow: 0 2px 8px #423b2c08;
+  --row-glass-surface: var(--app-surface);
+  --row-glass-blur: none;
+  --radius-panel: 20px;
+}
+:root[data-theme="dark"] {
+  --app-background: #1c2320;
+  --app-surface: #252e29;
+  --app-surface-raised: #303c35;
+  --app-text-strong: #f4f1e9;
+  --app-text-muted: #b8c1b8;
+  --app-accent: #b9d5b8;
+  --app-accent-soft: #35483d;
+  --app-hover: #303c35;
+  --app-border: #3f4a42;
+  --app-focus: #efbb8d;
+  --vault-orange: #e5aa7b;
+  --bv-selected: #493c31;
+  --bv-selected-text: #f5c49f;
+  --bv-material-back: #1c2320;
+  --bv-material-paper: #252e29;
+  --bv-material-edge: #3e4a42;
+  --bv-material-contact: #0002;
+  --bv-material-float: #0003;
+  --bv-bg: #1c2320;
+  --bv-pane: #252e29;
+  --bv-rim: #3e4a42;
+  --bv-shadow: 0 2px 8px #0002;
+  --panel-glass-surface: var(--app-surface);
+  --panel-glass-shadow: 0 2px 8px #0002;
+  --row-glass-surface: var(--app-surface);
+}
+/* Keep the requested material effects as an optional, quiet accent behind
+   the top of the workspace, never behind individual text or ledger rows. */
+.bv-frame > .bv-atmosphere {
+  opacity: 0.28;
+  height: min(560px, 78vh);
+}
+.bv-frame {
+  padding-top: 0;
+  padding-inline: clamp(24px, 4.8vw, 86px);
+  padding-bottom: 112px;
+}
+.bv-frame > * {
+  max-width: 1320px;
+}
+.bv-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: calc(15px + env(safe-area-inset-top));
+  padding-bottom: 9px;
+  --bv-chrome-bg: var(--app-background);
+  background: var(--bv-chrome-bg);
+  box-shadow: 30vw 0 var(--bv-chrome-bg), -30vw 0 var(--bv-chrome-bg);
+  border-bottom: 1px solid var(--app-border);
+  margin-bottom: 24px;
+}
+.bv-top {
+  min-height: 52px;
+}
+.bv-frame .bv-top .vault-brand {
+  gap: 8px;
+  font-size: 20px;
+}
+.bv-frame .bv-top .vault-brand img {
+  display: block;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+}
+.bv-frame .bv-top .vault-brand > span > span {
+  color: var(--vault-orange) !important;
+}
+:root .bv-frame .bv-nav {
+  border: 1px solid var(--app-border);
+  box-shadow: none;
+  background: var(--app-surface-raised);
+  padding: 4px;
+  gap: 4px;
+}
+.bv-nav a {
+  height: 42px;
+  color: var(--app-text-muted);
+}
+:root .bv-frame .bv-nav a[aria-current] {
+  background: var(--app-surface);
+  color: var(--app-accent);
+  box-shadow: 0 1px 4px var(--bv-material-contact);
+  font-weight: 700;
+}
+.bv-sub {
+  margin: 12px auto 0;
+  min-height: 40px;
+  gap: 10px;
+}
+.bv-sub nav {
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 4px;
+}
+.bv-sub nav::-webkit-scrollbar {
+  display: none;
+}
+.bv-sub nav a {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 40px;
+  height: 40px;
+  font-weight: 550;
+  color: var(--app-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bv-sub nav a[aria-current] {
+  border: 1px solid color-mix(in srgb, var(--vault-orange) 16%, transparent);
+  background: var(--bv-selected);
+  color: var(--bv-selected-text);
+  font-weight: 700;
+}
+.bv-sub nav a:hover:not([aria-current]) {
+  border-color: transparent;
+  background: var(--app-hover);
+}
+.bv-heading {
+  margin-bottom: 20px;
+  align-items: center;
+}
+.bv-frame .bv-heading h1 {
+  font-size: clamp(32px, 3.5vw, 44px);
+  letter-spacing: -0.043em;
+  font-weight: 650;
+}
+.bv-heading p {
+  margin-top: 6px;
+}
+.bv-frame .bv-btn {
+  background: #344c40;
+  min-height: 44px;
+  box-shadow: none;
+}
+[data-theme="dark"] .bv-frame .bv-btn {
+  background: #bfdbbf;
+  color: #17291f;
+}
+:root .bv-frame :is(.bv-card, .bv-week, .bv-notice) {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--bv-shadow);
+  border-radius: 21px;
+  backdrop-filter: none;
+}
+.bv-frame .bv-card {
+  padding: 22px 24px;
+}
+.bv-grid,
+.bv-stack {
+  gap: 18px;
+}
+.bv-section h2,
+.bv-plan h2 {
+  letter-spacing: -0.025em;
+  font-size: 19px;
+}
+.bv-frame .bv-week {
+  padding: 8px;
+  margin-bottom: 20px;
+}
+.bv-frame .bv-week button {
+  border-radius: 14px;
+  max-width: 80px;
+  min-height: 60px;
+  font-variant-numeric: tabular-nums;
+}
+:root .bv-frame .bv-week button[aria-pressed="true"] {
+  background: var(--bv-selected);
+  color: var(--bv-selected-text);
+  box-shadow: none;
+}
+.bv-week button[aria-pressed="true"] i {
+  color: var(--vault-orange);
+}
+:root .bv-frame :is(.bv-item, .bv-money-row) {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--app-border);
+  padding-inline: 0;
+  margin-top: 0;
+}
+:root .bv-frame .bv-section + div .bv-item {
+  margin-top: 8px;
+}
+.bv-frame .bv-item:last-child {
+  border-bottom-color: color-mix(in srgb, var(--app-border) 72%, transparent);
+}
+.bv-frame .bv-item:hover {
+  background: var(--app-hover);
+  border-radius: 9px;
+}
+.bv-frame .bv-check {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -8px;
+}
+.bv-frame .bv-kind {
+  font-size: 11px;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.bv-frame .bv-add {
+  margin-top: 10px;
+  min-height: 44px;
+  color: var(--app-accent);
+  font-weight: 650;
+}
+.bv-frame .bv-paper button {
+  min-height: 160px;
+  text-align: left;
+}
+.bv-frame .bv-paper button.bv-new {
+  border: 1px dashed var(--app-border);
+  box-shadow: none;
+}
+.bv-frame .bv-focus {
+  border-radius: 21px;
+}
+.bv-frame .bv-focus .bv-btn {
+  background: #344c40;
+}
+.bv-global-actions {
+  right: max(24px, calc((100vw - 1320px) / 2));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  gap: 9px;
+}
+.bv-ai-button,
+.bv-global-plus {
+  box-shadow: 0 5px 18px var(--bv-material-float);
+  font-weight: 650;
+}
+.bv-global-plus {
+  width: auto;
+  padding: 0 15px;
+  background: #344c40;
+  color: #fff;
+}
+[data-theme="dark"] .bv-global-plus {
+  background: #bfdbbf;
+  color: #17291f;
+}
+@media (min-width: 961px) {
+  /* Keep the assistant out of the lower-right ledger action area. */
+  .bv-global-actions {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 960px) {
+  .bv-frame {
+    padding-inline: 24px;
+    padding-bottom: calc(166px + env(safe-area-inset-bottom));
+  }
+  :root .bv-frame .bv-nav {
+    width: min(calc(100vw - 24px), 520px);
+    background: var(--app-surface);
+    border-color: var(--app-border);
+    padding: 5px;
+    border-radius: 23px;
+    bottom: calc(9px + env(safe-area-inset-bottom));
+    box-shadow: 0 5px 18px var(--bv-material-float);
+    backdrop-filter: none;
+  }
+  .bv-nav a {
+    height: 54px;
+    border-radius: 16px;
+    font-size: 11px;
+  }
+  :root .bv-frame .bv-nav a[aria-current] {
+    background: var(--app-accent-soft);
+    box-shadow: none;
+  }
+  .bv-global-actions {
+    right: 13px;
+    bottom: calc(83px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 26px);
+  }
+  .bv-ai-button {
+    min-height: 46px;
+    height: 46px;
+    width: auto;
+    padding: 0 13px;
+  }
+  .bv-ai-button span {
+    display: inline;
+  }
+  .bv-global-plus {
+    height: 46px;
+    min-height: 46px;
+    padding: 0 13px;
+  }
+  .bv-global-toast {
+    position: absolute;
+    right: 0;
+    bottom: 54px;
+    max-width: calc(100vw - 28px);
+    width: max-content;
+  }
+}
+@media (max-width: 760px) {
+  .bv-frame {
+    padding-inline: 16px;
+  }
+  .bv-chrome {
+    padding-top: calc(4px + env(safe-area-inset-top));
+    margin-bottom: 18px;
+    padding-bottom: 7px;
+  }
+  .bv-top {
+    min-height: 49px;
+  }
+  .bv-frame .bv-top .vault-brand {
+    font-size: 19px;
+  }
+  .bv-frame .bv-top .vault-brand img {
+    width: 23px;
+    height: 23px;
+  }
+  .bv-sub {
+    margin: 7px 0 0;
+  }
+  .bv-sub nav,
+  .bv-sub nav:has(+ .bv-btn) {
+    gap: 3px;
+  }
+  .bv-sub nav a,
+  .bv-sub nav:has(+ .bv-btn) a {
+    padding-inline: 10px;
+    font-size: 13px;
+    height: 40px;
+    min-height: 40px;
+  }
+  .bv-sub .bv-btn {
+    min-height: 40px;
+    margin: 0;
+  }
+  .bv-frame .bv-heading h1 {
+    font-size: 33px;
+  }
+  .bv-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-bottom: 15px;
+  }
+  .bv-heading > div:first-child {
+    grid-column: 1;
+  }
+  .bv-heading > .bv-btn {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline: 12px;
+  }
+  .bv-heading .bv-progress {
+    display: flex;
+    grid-column: 1 / -1;
+    font-size: 12px;
+    gap: 7px;
+  }
+  .bv-progress div {
+    width: 26px;
+    height: 26px;
+  }
+  .bv-progress svg {
+    width: 21px;
+    height: 21px;
+    padding: 3px;
+  }
+  .bv-frame .bv-card {
+    padding: 17px 18px;
+    border-radius: 19px;
+  }
+  .bv-frame .bv-week {
+    padding: 5px 2px;
+    margin-bottom: 14px;
+    border-radius: 17px;
+  }
+  .bv-frame .bv-week button {
+    min-height: 54px;
+  }
+  .bv-week button:first-child,
+  .bv-week button:last-child {
+    min-height: 44px;
+  }
+  .bv-grid,
+  .bv-stack {
+    gap: 14px;
+  }
+  .bv-frame .bv-item {
+    min-height: 55px;
+  }
+  .bv-frame .bv-top .bv-icon {
+    width: 38px;
+    height: 44px;
+  }
+  .bv-frame .bv-top .bv-exit {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 370px) {
+  .bv-frame {
+    padding-inline: 12px;
+  }
+  .bv-frame .bv-top .vault-brand img {
+    display: none;
+  }
+  .bv-sub nav a,
+  .bv-sub nav:has(+ .bv-btn) a {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .bv-frame .bv-heading h1 {
+    font-size: 29px;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bv-chrome {
+    background: var(--app-background);
+  }
+}
+@media print {
+  .bv-chrome {
+    position: static;
+  }
+  .bv-global-actions {
+    display: none;
+  }
+}

@@ -1,5 +1,7 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
+import { cache } from "react";
+import { readBudgetSnapshot } from "@/lib/helpers/budgetSnapshot";
 
 import type { BudgetMonth } from "@/lib/demo/finance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -16,9 +18,22 @@ type BudgetEntryRow = {
   financial_account?: { name: string } | Array<{ name: string }> | null;
   created_by_clerk_user_id?: string | null;
 };
-type CategoryRow = { id: string; name: string; planned_amount: number | string; budget_entries?: BudgetEntryRow[] };
-type BudgetHistoryCategoryRow = { name: string; planned_amount: number | string; budget_entries?: Array<{ amount: number | string }> };
-type BudgetHistoryMonthRow = { year: number; month: number; budget_categories?: BudgetHistoryCategoryRow[] };
+type CategoryRow = {
+  id: string;
+  name: string;
+  planned_amount: number | string;
+  budget_entries?: BudgetEntryRow[];
+};
+type BudgetHistoryCategoryRow = {
+  name: string;
+  planned_amount: number | string;
+  budget_entries?: Array<{ amount: number | string }>;
+};
+type BudgetHistoryMonthRow = {
+  year: number;
+  month: number;
+  budget_categories?: BudgetHistoryCategoryRow[];
+};
 
 export type BudgetHistoryEntry = {
   year: number;
@@ -28,69 +43,107 @@ export type BudgetHistoryEntry = {
   actual: number;
 };
 
-export async function getBudgetMonth(year: number, month: number): Promise<BudgetMonth & { id: string; year: number; monthNumber: number; isNewlyCreated: boolean }> {
-  const household = await getCurrentHousehold();
-  const supabase = createServerSupabaseClient();
-  const ensured = await ensureBudgetMonth(year, month, household, supabase);
-  const result = await supabase
-    .from("budget_months")
-    .select("id, year, month, budget_categories(id, name, planned_amount, sort_order, budget_entries(id, description, amount, entry_date, financial_account_id, financial_account:financial_accounts(name)))")
-    .eq("household_id", household.id)
-    .eq("year", year)
-    .eq("month", month)
-    .order("sort_order", { referencedTable: "budget_categories", ascending: true })
-    .maybeSingle();
-  if (result.error) throwDataError(result.error, "Could not load this budget.");
+export const getBudgetMonth = cache(
+  async (
+    year: number,
+    month: number,
+  ): Promise<
+    BudgetMonth & {
+      id: string;
+      year: number;
+      monthNumber: number;
+      isNewlyCreated: boolean;
+    }
+  > => {
+    const household = await getCurrentHousehold();
+    const supabase = createServerSupabaseClient();
+    const readMonth = async () => {
+      const result = await supabase
+        .from("budget_months")
+        .select(
+          "id, year, month, budget_categories(id, name, planned_amount, sort_order, budget_entries(id, description, amount, entry_date, financial_account_id, created_by_clerk_user_id, financial_account:financial_accounts(name)))",
+        )
+        .eq("household_id", household.id)
+        .eq("year", year)
+        .eq("month", month)
+        .order("sort_order", {
+          referencedTable: "budget_categories",
+          ascending: true,
+        })
+        .maybeSingle();
+      if (result.error)
+        throwDataError(result.error, "Could not load this budget.");
+      return result.data;
+    };
+    const readIncome = async () => {
+      const income = await supabase
+        .from("income_entries")
+        .select("id, description, amount, income_date, owner_label")
+        .eq("household_id", household.id)
+        .gte("income_date", `${year}-${String(month).padStart(2, "0")}-01`)
+        .lt(
+          "income_date",
+          month === 12
+            ? `${year + 1}-01-01`
+            : `${year}-${String(month + 1).padStart(2, "0")}-01`,
+        )
+        .order("income_date", { ascending: false });
+      if (income.error)
+        throwDataError(income.error, "Could not load household income.");
+      return income.data ?? [];
+    };
+    const snapshot = await readBudgetSnapshot(
+      readMonth,
+      readIncome,
+      async () => {
+        const ensured = await ensureBudgetMonth(
+          year,
+          month,
+          household,
+          supabase,
+        );
+        return ensured.isNewlyCreated;
+      },
+    );
+    const categories = (
+      (snapshot.month.budget_categories ?? []) as CategoryRow[]
+    ).map((category) => ({
+      id: category.id,
+      name: category.name,
+      plannedAmount: Number(category.planned_amount),
+      purchases: (category.budget_entries ?? []).map((entry) => ({
+        id: entry.id,
+        amount: Number(entry.amount),
+        description: entry.description,
+        date: entry.entry_date,
+        accountId: entry.financial_account_id,
+        createdByClerkUserId: entry.created_by_clerk_user_id ?? null,
+        accountName: Array.isArray(entry.financial_account)
+          ? (entry.financial_account[0]?.name ?? null)
+          : (entry.financial_account?.name ?? null),
+      })),
+    }));
 
-  const entryIds = ((result.data?.budget_categories ?? []) as CategoryRow[]).flatMap((category) => (category.budget_entries ?? []).map((entry) => entry.id));
-  const creatorByEntry = new Map<string, string | null>();
-  if (entryIds.length) {
-    const creators = await supabase.from("budget_entries").select("id, created_by_clerk_user_id").in("id", entryIds);
-    if (!creators.error) for (const row of creators.data ?? []) creatorByEntry.set(row.id, row.created_by_clerk_user_id ?? null);
-  }
-
-  const income = await supabase
-    .from("income_entries")
-    .select("id, description, amount, income_date, owner_label")
-    .eq("household_id", household.id)
-    .gte("income_date", `${year}-${String(month).padStart(2, "0")}-01`)
-    .lt("income_date", month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`)
-    .order("income_date", { ascending: false });
-  if (income.error) throwDataError(income.error, "Could not load household income.");
-
-  const categories = ((result.data?.budget_categories ?? []) as CategoryRow[]).map((category) => ({
-    id: category.id,
-    name: category.name,
-    plannedAmount: Number(category.planned_amount),
-    purchases: (category.budget_entries ?? []).map((entry) => ({
-      id: entry.id,
-      amount: Number(entry.amount),
-      description: entry.description,
-      date: entry.entry_date,
-      accountId: entry.financial_account_id,
-      createdByClerkUserId: creatorByEntry.get(entry.id) ?? null,
-      accountName: Array.isArray(entry.financial_account)
-        ? entry.financial_account[0]?.name ?? null
-        : entry.financial_account?.name ?? null,
-    })),
-  }));
-
-  return {
-    id: ensured.budgetMonthId,
-    year,
-    monthNumber: month,
-    isNewlyCreated: ensured.isNewlyCreated,
-    month: new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month - 1, 1))),
-    categories,
-    incomeEntries: (income.data ?? []).map((entry) => ({
-      id: entry.id,
-      amount: Number(entry.amount),
-      source: entry.description,
-      date: entry.income_date,
-      owner: entry.owner_label ?? "Household",
-    })),
-  };
-}
+    return {
+      id: snapshot.month.id,
+      year,
+      monthNumber: month,
+      isNewlyCreated: snapshot.isNewlyCreated,
+      month: new Intl.DateTimeFormat("en-US", {
+        month: "long",
+        year: "numeric",
+      }).format(new Date(Date.UTC(year, month - 1, 1))),
+      categories,
+      incomeEntries: snapshot.income.map((entry) => ({
+        id: entry.id,
+        amount: Number(entry.amount),
+        source: entry.description,
+        date: entry.income_date,
+        owner: entry.owner_label ?? "Household",
+      })),
+    };
+  },
+);
 
 async function ensureBudgetMonth(
   year: number,
@@ -98,17 +151,27 @@ async function ensureBudgetMonth(
   household?: Awaited<ReturnType<typeof getCurrentHousehold>>,
   supabase?: ReturnType<typeof createServerSupabaseClient>,
 ) {
-  const currentHousehold = household ?? await getCurrentHousehold();
+  const currentHousehold = household ?? (await getCurrentHousehold());
   const client = supabase ?? createServerSupabaseClient();
   const result = await client.rpc("get_or_create_budget_month", {
     p_household_id: currentHousehold.id,
     p_year: year,
     p_month: month,
   });
-  if (result.error) throwDataError(result.error, "Could not create this budget month.");
-  const row = (Array.isArray(result.data) ? result.data[0] : result.data) as { budget_month_id?: string; created?: boolean } | null;
-  if (!row?.budget_month_id) throw new DataAccessError("Could not resolve this budget month.");
-  return { household: currentHousehold, supabase: client, budgetMonthId: row.budget_month_id, isNewlyCreated: row.created === true };
+  if (result.error)
+    throwDataError(result.error, "Could not create this budget month.");
+  const row = (Array.isArray(result.data) ? result.data[0] : result.data) as {
+    budget_month_id?: string;
+    created?: boolean;
+  } | null;
+  if (!row?.budget_month_id)
+    throw new DataAccessError("Could not resolve this budget month.");
+  return {
+    household: currentHousehold,
+    supabase: client,
+    budgetMonthId: row.budget_month_id,
+    isNewlyCreated: row.created === true,
+  };
 }
 
 export async function createBudgetCategory(year: number, month: number, name: string, plannedAmount: number) {

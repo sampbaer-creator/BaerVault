@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { DataAccessError, throwDataError } from "./errors";
@@ -26,14 +27,18 @@ export async function getTransactionsToReview(year: number, month: number): Prom
   }));
 }
 
-export async function countTransactionsToReview(): Promise<number> {
+export const countTransactionsToReview = cache(async (): Promise<number> => {
   const household = await getCurrentHousehold();
-  const result = await createServerSupabaseClient().from("bank_transactions")
-    .select("id", { count: "exact", head: true }).eq("household_id", household.id)
-    .eq("status", "posted").is("reviewed_at", null);
-  if (result.error) throwDataError(result.error, "Could not count transactions to review.");
+  const result = await createServerSupabaseClient()
+    .from("bank_transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("household_id", household.id)
+    .eq("status", "posted")
+    .is("reviewed_at", null);
+  if (result.error)
+    throwDataError(result.error, "Could not count transactions to review.");
   return result.count ?? 0;
-}
+});
 
 export async function markBankTransactionReviewed(id: string) {
   const household = await getCurrentHousehold();
