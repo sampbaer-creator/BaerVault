@@ -564,3 +564,100 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+.bv-sync-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--app-text);
+  background: var(--app-surface-raised);
+  border-bottom: 1px solid var(--app-border);
+}
+.bv-sync-status button {
+  border: 1px solid var(--app-border);
+  border-radius: 9px;
+  padding: 6px 10px;
+  background: var(--app-surface);
+  color: inherit;
+}
+.bv-note-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.bv-note-controls input {
+  flex: 1;
+  min-width: min(100%, 180px);
+}
+.bv-note-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.bv-frame .bv-note-card .bv-note-open {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  text-align: left;
+  flex: 1;
+}
+.bv-note-card p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bv-note-card[data-tone="sun"] {
+  border-top: 4px solid #df9c55 !important;
+}
+.bv-note-card[data-tone="forest"] {
+  border-top: 4px solid #76927e !important;
+}
+.bv-note-card[data-tone="slate"] {
+  border-top: 4px solid #8195a9 !important;
+}
+.bv-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bv-note-actions small {
+  margin-right: auto;
+}
+.bv-frame .bv-note-actions button {
+  padding: 5px 10px !important;
+  min-height: 36px;
+  width: auto;
+  border-radius: 8px;
+}
+.bv-focus-modes {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.bv-focus-modes button {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+}
+.bv-focus-modes button[aria-pressed="true"] {
+  background: var(--app-text);
+  color: var(--app-surface);
+}
+.bv-focus-history {
+  margin-top: 12px;
+  font-size: 12px;
+}
+.bv-focus-history ul {
+  padding-left: 16px;
+  text-align: left;
+}

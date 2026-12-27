@@ -16,6 +16,7 @@ import { WorkspaceLink } from "@/components/ui/WorkspaceLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import { Atmosphere } from "@/features/appearance/Atmosphere";
+import { OfflineProvider } from "./OfflineProvider";
 import { Composer } from "@/features/assistant/Composer";
 import { ProfileMenu } from "@/components/ui/ProfileMenu";
 import { PurchaseLink } from "@/components/ui/PurchaseLink";
@@ -80,8 +81,7 @@ const routes: Record<string, string> = {
 };
 export function plannerHref(demo: boolean, view: string) {
   return (
-    (demo ? "/demo" : "/dashboard") +
-    (view === "Today" ? "" : "?view=" + encodeURIComponent(view))
+    (demo ? "/demo" : "/dashboard") + ("?view=" + encodeURIComponent(view))
   );
 }
 function FrameNav({
@@ -91,6 +91,7 @@ function FrameNav({
   demo: boolean;
   reviewBadge?: React.ReactNode;
 }) {
+  const { preferences } = usePreferences();
   const base = demo ? "/demo" : "";
   const path = usePathname().slice(base.length);
   const query = useSearchParams();
@@ -103,7 +104,7 @@ function FrameNav({
       ? "Goals"
       : Object.keys(routes).find((k) => routes[k] === path)) ??
     query.get("view") ??
-    "Today";
+    preferences.defaultDay;
   const section = areas.find((a) => a.views.includes(active)) ?? areas[0];
   const link = (v: string) =>
     routes[v]
@@ -130,7 +131,7 @@ function FrameNav({
               showPending
               key={label}
               aria-current={section.label === label ? "page" : undefined}
-              href={link(views[0])}
+              href={link(label === "Day" ? preferences.defaultDay : views[0])}
             >
               <Icon size={18} />
               {label}
@@ -203,12 +204,14 @@ export function Frame({
       <Suspense>
         <FrameNav demo={demo} reviewBadge={reviewBadge} />
       </Suspense>
-      <main id="main-content" tabIndex={-1}>
-        {children}
-      </main>
-      <Suspense>
-        <Composer key={workspace} workspace={workspace} demo={demo} />
-      </Suspense>
+      <OfflineProvider key={workspace} workspace={workspace} demo={demo}>
+        <main id="main-content" tabIndex={-1}>
+          {children}
+        </main>
+        <Suspense>
+          <Composer key={workspace} workspace={workspace} demo={demo} />
+        </Suspense>
+      </OfflineProvider>
     </div>
   );
 }

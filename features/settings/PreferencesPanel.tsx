@@ -49,6 +49,45 @@ export function PreferencesPanel() {
           />
         </Field>
       </section>
+      <section id="planner-preferences">
+        <div className={styles.sectionHeading}>
+          <div>
+            <h2>Planner</h2>
+            <p>Make BaerVault fit your routine on this device.</p>
+          </div>
+        </div>
+        <Field label="Open Day to">
+          <select
+            aria-label="Open Day to"
+            value={preferences.defaultDay}
+            onChange={(e) =>
+              update({
+                defaultDay: e.target.value as typeof preferences.defaultDay,
+              })
+            }
+          >
+            {["Today", "Tasks", "Calendar", "Work", "Focus"].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="First day of week">
+          <Segment
+            value={preferences.weekStart}
+            options={["monday", "sunday"]}
+            onChange={(v) =>
+              update({ weekStart: v as typeof preferences.weekStart })
+            }
+          />
+        </Field>
+        <Field label="Household money on Today">
+          <Segment
+            value={preferences.showMoneyToday ? "show" : "hide"}
+            options={["show", "hide"]}
+            onChange={(v) => update({ showMoneyToday: v === "show" })}
+          />
+        </Field>
+      </section>
       <section id="formatting" aria-labelledby="formatting-title">
         <div className={styles.sectionHeading}>
           <span>

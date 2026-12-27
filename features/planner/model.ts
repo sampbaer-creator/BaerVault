@@ -34,6 +34,8 @@ export const plannerMetaSchema = z.object({
   archived: z.boolean().optional(),
   reminder: z.boolean().optional(),
   label: z.string().max(80).optional(),
+  boardOrder: z.number().finite().min(-1e9).max(1e9).optional(),
+  tone: z.enum(["sun", "forest", "slate", "paper"]).optional(),
 });
 export type PlannerMeta = z.infer<typeof plannerMetaSchema>;
 export const entrySchema = z.object({

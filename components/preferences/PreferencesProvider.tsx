@@ -8,11 +8,17 @@ type Preferences = {
   atmosphere: AtmosphereMode;
   theme: ThemeMode;
   currency: string;
+  weekStart: "monday" | "sunday";
+  defaultDay: "Today" | "Tasks" | "Calendar" | "Work" | "Focus";
+  showMoneyToday: boolean;
 };
 const defaults: Preferences = {
   theme: "system",
   atmosphere: "live",
   currency: "USD",
+  weekStart: "monday",
+  defaultDay: "Today",
+  showMoneyToday: true,
 };
 type ContextValue = {
   preferences: Preferences;
@@ -47,7 +53,23 @@ export function PreferencesProvider({
           )
             ? parsed.atmosphere!
             : defaults.atmosphere;
-          setPreferences({ ...defaults, currency, theme, atmosphere });
+          setPreferences({
+            ...defaults,
+            currency,
+            theme,
+            atmosphere,
+            weekStart: parsed.weekStart === "sunday" ? "sunday" : "monday",
+            defaultDay: [
+              "Today",
+              "Tasks",
+              "Calendar",
+              "Work",
+              "Focus",
+            ].includes(parsed.defaultDay ?? "")
+              ? parsed.defaultDay!
+              : defaults.defaultDay,
+            showMoneyToday: parsed.showMoneyToday !== false,
+          });
         }
       } catch {}
       setStorageReady(true);

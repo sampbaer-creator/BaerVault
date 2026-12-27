@@ -77,17 +77,40 @@ export function Horizon({ progress = 0 }: { progress?: number }) {
     </svg>
   );
 }
-type Timer = { length: number; left: number; end: number };
-const initial = { length: 1500, left: 1500, end: 0 };
+type TimerMode = "Focus" | "Short break" | "Long break";
+type Timer = { length: number; left: number; end: number; mode?: TimerMode };
+type Session = { end: number; length: number; mode: TimerMode };
+const initial: Timer = { length: 1500, left: 1500, end: 0, mode: "Focus" };
+const modes: Record<TimerMode, number> = {
+  Focus: 1500,
+  "Short break": 300,
+  "Long break": 900,
+};
 export function Focus({ storage }: { storage: string }) {
   const [timer, setTimer] = useState<Timer>(initial);
   const [seconds, setSeconds] = useState(1500);
+  const [history, setHistory] = useState<Session[]>([]);
+  const mode = timer.mode ?? "Focus";
   useEffect(() => {
     function load() {
       try {
         const saved: Timer =
           JSON.parse(sessionStorage.getItem(storage) ?? "null") ?? initial;
         setTimer(saved);
+        const raw = JSON.parse(
+          sessionStorage.getItem(storage + ":history") ?? "[]",
+        );
+        if (Array.isArray(raw))
+          setHistory(
+            raw
+              .filter(
+                (r: Session) =>
+                  Number.isFinite(r.end) &&
+                  Number.isFinite(r.length) &&
+                  Object.keys(modes).includes(r.mode),
+              )
+              .slice(0, 20),
+          );
         setSeconds(
           saved.end
             ? Math.max(0, Math.ceil((saved.end - Date.now()) / 1000))
@@ -107,8 +130,36 @@ export function Focus({ storage }: { storage: string }) {
     }, 250);
     return () => clearInterval(handle);
   }, [timer.end]);
-  function update(left: number, playing = false, length = timer.length) {
-    const next = { left, length, end: playing ? Date.now() + left * 1000 : 0 };
+  useEffect(() => {
+    if (seconds !== 0 || !timer.end) return;
+    const handle = setTimeout(() => {
+      setHistory((old) => {
+        if (old.some((s) => s.end === timer.end)) return old;
+        const next = [
+          { end: timer.end, length: timer.length, mode },
+          ...old,
+        ].slice(0, 20);
+        try {
+          sessionStorage.setItem(storage + ":history", JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [timer.end, timer.length, seconds, mode, storage]);
+  function update(
+    left: number,
+    playing = false,
+    length = timer.length,
+    newMode = mode,
+    now = 0,
+  ) {
+    const next = {
+      left,
+      length,
+      end: playing ? now + left * 1000 : 0,
+      mode: newMode,
+    };
     setTimer(next);
     setSeconds(left);
     try {
@@ -120,6 +171,25 @@ export function Focus({ storage }: { storage: string }) {
     <section className="bv-focus">
       <Horizon progress={1 - seconds / timer.length} />
       <div>
+        <div className="bv-focus-modes">
+          {Object.keys(modes).map((m) => (
+            <button
+              key={m}
+              disabled={running}
+              aria-pressed={mode === m}
+              onClick={() =>
+                update(
+                  modes[m as TimerMode],
+                  false,
+                  modes[m as TimerMode],
+                  m as TimerMode,
+                )
+              }
+            >
+              {m}
+            </button>
+          ))}
+        </div>
         <label>
           {seconds ? "Focus timer" : "Session complete"}{" "}
           <select
@@ -128,7 +198,7 @@ export function Focus({ storage }: { storage: string }) {
             onChange={(e) => update(+e.target.value, false, +e.target.value)}
             aria-label="Focus duration"
           >
-            {[5, 15, 25, 45, 60].map((n) => (
+            {[1, 5, 10, 15, 25, 45, 60].map((n) => (
               <option key={n} value={60 * n}>
                 {n}m
               </option>
@@ -142,7 +212,15 @@ export function Focus({ storage }: { storage: string }) {
         <div className="bv-flex">
           <button
             className="bv-btn"
-            onClick={() => update(seconds || timer.length, !running)}
+            onClick={() =>
+              update(
+                seconds || timer.length,
+                !running,
+                timer.length,
+                mode,
+                Date.now(),
+              )
+            }
           >
             {running ? (
               <IconPlayerPauseFilled size={14} />
@@ -165,6 +243,27 @@ export function Focus({ storage }: { storage: string }) {
             <IconRotateClockwise size={19} />
           </button>
         </div>
+        <details className="bv-focus-history">
+          <summary>
+            {history.filter((s) => s.mode === "Focus").length} focus sessions in
+            this tab
+          </summary>
+          {history.length ? (
+            <ul>
+              {history.slice(0, 8).map((s) => (
+                <li key={s.end}>
+                  {s.mode} · {Math.round(s.length / 60)} min ·{" "}
+                  {new Date(s.end).toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Completed sessions will appear here.</p>
+          )}
+        </details>
       </div>
     </section>
   );

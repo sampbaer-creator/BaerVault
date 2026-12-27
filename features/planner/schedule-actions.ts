@@ -34,7 +34,9 @@ export async function readSchedule(
     throw Error("Invalid period.");
   const { data, error } = await createServerSupabaseClient()
     .from("finance_commitments")
-    .select("id,title,direction,amount,due_date,category,status,settled_date")
+    .select(
+      "id,title,direction,amount,due_date,category,status,settled_date,ledger_id",
+    )
     .eq("household_id", household.id)
     .lte("due_date", through)
     .or("due_date.gte." + from + ",status.eq.pending")
@@ -93,6 +95,65 @@ export async function settleSchedule(
     if (error || data !== true) return false;
     refreshFinanceViews();
     revalidatePath("/money");
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function linkSchedule(
+  workspace: string,
+  id: string,
+  ledgerId: string,
+) {
+  try {
+    await scope(workspace);
+    if (
+      !z.string().uuid().safeParse(id).success ||
+      !z.string().uuid().safeParse(ledgerId).success
+    )
+      return false;
+    const { data, error } = await createServerSupabaseClient().rpc(
+      "link_finance_commitment",
+      { p_id: id, p_ledger_id: ledgerId },
+    );
+    if (error || data !== true) return false;
+    refreshFinanceViews();
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function editSchedule(
+  workspace: string,
+  original: unknown,
+  input: unknown,
+) {
+  try {
+    const household = await scope(workspace);
+    const { monthly: _, ...old } = scheduleInput.parse(original);
+    void _;
+    const { monthly: __, ...next } = scheduleInput.parse(input);
+    void __;
+    if (old.id !== next.id || old.direction !== next.direction) return false;
+    const { data, error } = await createServerSupabaseClient()
+      .from("finance_commitments")
+      .update({
+        title: next.title,
+        amount: next.amount,
+        due_date: next.due_date,
+        category: next.category,
+      })
+      .eq("household_id", household.id)
+      .eq("id", old.id)
+      .eq("status", "pending")
+      .eq("title", old.title)
+      .eq("amount", old.amount)
+      .eq("due_date", old.due_date)
+      .eq("category", old.category)
+      .select("id")
+      .single();
+    if (error || !data) return false;
+    refreshFinanceViews();
     return true;
   } catch {
     return false;

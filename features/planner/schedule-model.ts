@@ -20,6 +20,7 @@ export type ScheduleInput = z.infer<typeof scheduleInput>;
 export type Commitment = Omit<ScheduleInput, "monthly"> & {
   status: "pending" | "settled" | "skipped";
   settled_date?: string | null;
+  ledger_id?: string | null;
 };
 export function scheduleDates(day: string, monthly: boolean) {
   if (!monthly) return [day];
