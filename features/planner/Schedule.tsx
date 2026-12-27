@@ -3,7 +3,13 @@ import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
 import { updateDemo } from "@/components/demo/demoLedger";
-import { createSchedule, settleSchedule } from "./schedule-actions";
+import type { BudgetMonth } from "@/lib/demo/finance";
+import {
+  createSchedule,
+  settleSchedule,
+  linkSchedule,
+  editSchedule,
+} from "./schedule-actions";
 import {
   scheduleDates,
   scheduleInput,
@@ -33,6 +39,7 @@ export function useDemoSchedule() {
 
 export function Schedule({
   items,
+  budget,
   workspace,
   today,
   start,
@@ -41,6 +48,7 @@ export function Schedule({
   demo = false,
 }: {
   items: Commitment[] | null;
+  budget: BudgetMonth;
   workspace: string;
   today: string;
   start: string;
@@ -65,6 +73,40 @@ export function Schedule({
     } | null>(null),
     [posted, setPosted] = useState(today);
   const [id, setId] = useState("");
+  const [editing, setEditing] = useState<Commitment | null>(null);
+  const [ledgerId, setLedgerId] = useState("");
+  const candidates = confirm
+    ? (confirm.item.direction === "income"
+        ? budget.incomeEntries.map((i) => ({ ...i, title: i.source }))
+        : budget.categories.flatMap((c) =>
+            c.purchases.map((i) => ({ ...i, title: i.description })),
+          )
+      ).filter(
+        (i) =>
+          Math.round(i.amount * 100) === Math.round(confirm.item.amount * 100),
+      )
+    : [];
+  function beginEdit(i: Commitment) {
+    setEditing(i);
+    setId(i.id);
+    setTitle(i.title);
+    setAmount(String(i.amount));
+    setDirection(i.direction);
+    setCategory(i.category);
+    setDate(i.due_date);
+    setMonthly(false);
+    setOpen(true);
+    setConfirm(null);
+  }
+  function resetForm() {
+    setEditing(null);
+    setId("");
+    setTitle("");
+    setAmount("");
+    setMonthly(false);
+    setOpen(false);
+  }
+
   async function add() {
     const batch = id || crypto.randomUUID();
     setId(batch);
@@ -84,7 +126,20 @@ export function Schedule({
     const { monthly: repeat, ...item } = parsed.data;
     setBusy(true);
     try {
-      if (demo) {
+      if (editing) {
+        if (demo)
+          setDemo(
+            demoItems.map((i) => (i.id === editing.id ? { ...i, ...item } : i)),
+          );
+        else if (
+          !(await editSchedule(
+            workspace,
+            { ...editing, monthly: false },
+            parsed.data,
+          ))
+        )
+          throw Error();
+      } else if (demo) {
         setDemo([
           ...demoItems,
           ...scheduleDates(date, repeat).map((due_date, i) => ({
@@ -95,11 +150,8 @@ export function Schedule({
           })),
         ]);
       } else if (!(await createSchedule(workspace, parsed.data))) throw Error();
-      setOpen(false);
-      setId("");
-      setTitle("");
-      setAmount("");
-      setStatus("Added to your schedule.");
+      resetForm();
+      setStatus(editing ? "Occurrence updated." : "Added to your schedule.");
       onChange();
       if (!demo) router.refresh();
     } catch {
@@ -114,7 +166,12 @@ export function Schedule({
     setBusy(true);
     try {
       if (demo) {
-        if (!skip) {
+        if (
+          ledgerId &&
+          demoItems.some((c) => c.id !== item.id && c.ledger_id === ledgerId)
+        )
+          throw Error();
+        if (!skip && !ledgerId) {
           const key =
             Number(posted.slice(0, 4)) + "-" + Number(posted.slice(5, 7));
           updateDemo((m) => {
@@ -167,15 +224,29 @@ export function Schedule({
               ? {
                   ...c,
                   status: skip ? "skipped" : "settled",
-                  settled_date: skip ? null : posted,
+                  settled_date: skip
+                    ? null
+                    : ledgerId
+                      ? candidates.find((c) => c.id === ledgerId)?.date
+                      : posted,
+                  ledger_id: skip ? undefined : ledgerId || item.id,
                 }
               : c,
           ),
         );
+      } else if (ledgerId && !skip) {
+        if (!(await linkSchedule(workspace, item.id, ledgerId))) throw Error();
       } else if (!(await settleSchedule(workspace, item.id, posted, skip)))
         throw Error();
       setConfirm(null);
-      setStatus(skip ? "Skipped occurrence." : "Recorded in your ledger.");
+      setLedgerId("");
+      setStatus(
+        skip
+          ? "Skipped occurrence."
+          : ledgerId
+            ? "Linked to existing ledger entry."
+            : "Recorded in your ledger.",
+      );
       onChange();
       if (!demo) router.refresh();
     } catch {
@@ -190,12 +261,12 @@ export function Schedule({
       (i.status === "pending" && i.due_date < start),
   );
   return (
-    <section className="bv-card bv-schedule">
+    <section className="bv-card bv-schedule" id="schedule">
       <div className="bv-section">
         <h2>Bills & paydays</h2>
         <button
           className="bv-add"
-          onClick={() => setOpen(!open)}
+          onClick={() => (open ? resetForm() : setOpen(true))}
           disabled={items === null || busy}
         >
           {open ? "Close" : "＋ Schedule"}
@@ -220,6 +291,7 @@ export function Schedule({
             Type
             <select
               value={direction}
+              disabled={!!editing}
               onChange={(e) => setDirection(e.target.value as typeof direction)}
             >
               <option value="expense">Bill</option>
@@ -267,16 +339,18 @@ export function Schedule({
               />
             </label>
           )}
-          <label className="bv-check">
-            <input
-              type="checkbox"
-              checked={monthly}
-              onChange={(e) => setMonthly(e.target.checked)}
-            />
-            Repeat monthly for 12 occurrences
-          </label>
+          {!editing && (
+            <label className="bv-check">
+              <input
+                type="checkbox"
+                checked={monthly}
+                onChange={(e) => setMonthly(e.target.checked)}
+              />
+              Repeat monthly for 12 occurrences
+            </label>
+          )}
           <button className="bv-btn" disabled={busy} type="submit">
-            {busy ? "Saving…" : "Save schedule"}
+            {busy ? "Saving…" : editing ? "Save occurrence" : "Save schedule"}
           </button>
         </form>
       )}
@@ -303,7 +377,15 @@ export function Schedule({
               <button
                 className="bv-add"
                 disabled={busy}
+                onClick={() => beginEdit(i)}
+              >
+                Edit
+              </button>
+              <button
+                className="bv-add"
+                disabled={busy}
                 onClick={() => {
+                  setLedgerId("");
                   setConfirm({ item: i, skip: false });
                   setPosted(today);
                 }}
@@ -314,6 +396,7 @@ export function Schedule({
                 className="bv-add"
                 disabled={busy}
                 onClick={() => {
+                  setLedgerId("");
                   setConfirm({ item: i, skip: true });
                   setPosted(today);
                 }}
@@ -337,7 +420,23 @@ export function Schedule({
               ? "This occurrence won't affect your ledger."
               : "Confirm the actual date. Do not record this twice if already entered."}
           </p>
-          {!confirm.skip && (
+          {!confirm.skip && candidates.length > 0 && (
+            <label>
+              Already recorded? Link matching entry
+              <select
+                value={ledgerId}
+                onChange={(e) => setLedgerId(e.target.value)}
+              >
+                <option value="">Record a new payment</option>
+                {candidates.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.title} · {i.date} · {money.format(i.amount)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!confirm.skip && !ledgerId && (
             <label>
               Actual date
               <input

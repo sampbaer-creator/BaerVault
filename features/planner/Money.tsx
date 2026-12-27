@@ -93,7 +93,18 @@ export function Money({
     until,
     today,
   );
-  const denom = Math.max(received, spent + due, 1);
+  const earlierBills =
+    today >= from && today <= until
+      ? (scheduled ?? [])
+          .filter(
+            (c) =>
+              c.direction === "expense" &&
+              c.status === "pending" &&
+              c.due_date < from,
+          )
+          .reduce((sum, c) => sum + Math.round(c.amount * 100), 0) / 100
+      : 0;
+  const denom = Math.max(received, spent + due + earlierBills, 1);
   function column(title: string, rows: Line[], url: string, add?: string) {
     return (
       <section className="bv-card">
@@ -120,7 +131,11 @@ export function Money({
             : rows.length + " entries"}
         </p>
         {rows.slice(0, 5).map((r) => (
-          <Link className="bv-money-row" key={r.id} href={url}>
+          <Link
+            className="bv-money-row"
+            key={r.id}
+            href={r.id.startsWith("schedule:") ? "#schedule" : url}
+          >
             <span>
               {r.name}
               <small>
@@ -196,14 +211,19 @@ export function Money({
                 ? "Projected after upcoming bills"
                 : "Income less expenses"}
             </p>
-            <h1>{money.format(left)}</h1>
+            <h1>{money.format(left - earlierBills)}</h1>
             <div className="bv-track">
               <i style={{ width: (spent / denom) * 100 + "%" }} />
-              <i style={{ width: (due / denom) * 100 + "%" }} />
+              <i
+                style={{ width: ((due + earlierBills) / denom) * 100 + "%" }}
+              />
             </div>
             <div className="bv-caption">
               Spent {money.format(spent)} · Upcoming {money.format(due)} ·
               Income {money.format(received)}
+              {earlierBills > 0 && (
+                <span> · Earlier unpaid {money.format(earlierBills)}</span>
+              )}
             </div>
           </div>
           <div>
@@ -240,7 +260,7 @@ export function Money({
             <p className="bv-caption">
               {billsBeforePayday === null
                 ? "Schedule income for a forecast."
-                : money.format(billsBeforePayday) +
+                : money.format(billsBeforePayday + earlierBills) +
                   " in upcoming bills before payday"}
             </p>
           </div>
@@ -251,6 +271,7 @@ export function Money({
       </section>
       <Schedule
         items={scheduled}
+        budget={budget}
         workspace={workspace}
         today={today}
         start={start}

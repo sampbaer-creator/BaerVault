@@ -218,6 +218,19 @@ export function Editor({
                 onChange={(e) => patchMeta({ label: e.target.value })}
               />
             </label>
+            <label>
+              Card color
+              <select
+                value={meta.tone ?? "paper"}
+                onChange={(e) =>
+                  patchMeta({ tone: e.target.value as PlannerMeta["tone"] })
+                }
+              >
+                {["paper", "sun", "forest", "slate"].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
             <label className="bv-inline-check">
               <input
                 type="checkbox"

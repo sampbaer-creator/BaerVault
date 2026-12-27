@@ -20,10 +20,17 @@ import {
   IconX,
   IconCheck,
 } from "@tabler/icons-react";
-import { dateKey, demoDay } from "@/features/planner/model";
+import { useOfflinePlanner } from "@/features/planner/OfflineProvider";
+import {
+  blank,
+  types,
+  dateKey,
+  demoDay,
+  type Kind,
+} from "@/features/planner/model";
 import { parseExplicitMonthSelection } from "@/lib/helpers/monthSelection";
 import { assistantContext, askAssistant, confirmAssistant } from "./actions";
-import { assistantV2 } from "./v2";
+import { assistantV2, assistantNeedsPlanner } from "./v2";
 import { getDemoItems } from "@/features/planner/demoSession";
 import { saveDemoAssistant, demoSummary } from "./demo";
 import {
@@ -79,6 +86,7 @@ export function Composer({
   workspace: string;
   demo: boolean;
 }) {
+  const offline = useOfflinePlanner();
   const router = useRouter(),
     params = useSearchParams();
   const [panel, setPanel] = useState<"quick" | "chat" | null>(null);
@@ -129,7 +137,7 @@ export function Composer({
     };
   }, [demo, rows.length]);
   useEffect(() => {
-    if (!panel || !today) return;
+    if (!panel || !today || !offline.online) return;
     let alive = true;
     // Summary read stays within BaerVault.
     const load = async () => {
@@ -143,7 +151,7 @@ export function Composer({
     return () => {
       alive = false;
     };
-  }, [panel, today, defaultDay, workspace, demo, saved]);
+  }, [panel, today, defaultDay, workspace, demo, saved, offline.online]);
   useEffect(() => {
     transcript.current?.scrollTo({
       top: transcript.current.scrollHeight,
@@ -231,28 +239,44 @@ export function Composer({
       (c) => [...c, { role: "user", text: clean }].slice(-30) as ChatLine[],
     );
     try {
-      const result = demo
-        ? {
-            ok: true as const,
-            source: "local" as const,
-            reply: assistantV2(
-              clean,
-              today,
-              shareBudget
-                ? demoSummary(
-                    budgetQuestionDay(effectiveMessage(clean, history), today),
-                  )
-                : null,
-              history,
-              getDemoItems(),
-            ),
-          }
-        : await askAssistant(workspace, {
-            message: clean,
-            day: today,
-            history,
-            shareBudget,
-          });
+      const result =
+        !navigator.onLine && !demo
+          ? {
+              ok: true as const,
+              source: "local" as const,
+              reply: assistantNeedsPlanner(clean)
+                ? {
+                    message:
+                      "Reconnect to read or change existing planner entries.",
+                    rows: [],
+                  }
+                : assistantV2(clean, today, null, history),
+            }
+          : demo
+            ? {
+                ok: true as const,
+                source: "local" as const,
+                reply: assistantV2(
+                  clean,
+                  today,
+                  shareBudget
+                    ? demoSummary(
+                        budgetQuestionDay(
+                          effectiveMessage(clean, history),
+                          today,
+                        ),
+                      )
+                    : null,
+                  history,
+                  getDemoItems(),
+                ),
+              }
+            : await askAssistant(workspace, {
+                message: clean,
+                day: today,
+                history,
+                shareBudget,
+              });
       if (!result.ok) {
         setFeedback(result.error);
         setMessage(clean);
@@ -291,6 +315,58 @@ export function Composer({
       return;
     }
     const valid = canonical.map((r) => draftSchema.parse(r));
+    if (
+      !navigator.onLine ||
+      (offline.queue.length &&
+        valid.some((r) => types.some((t) => t === r.kind)))
+    ) {
+      if (valid.some((r) => r.operation || !types.some((t) => t === r.kind))) {
+        setFeedback(
+          "Reconnect and sync planner changes before saving changes to existing entries or finances.",
+        );
+        return;
+      }
+      if (
+        !offline.enqueue(
+          valid.map((r) => ({
+            entry: {
+              ...blank(r.kind as Kind, r.day),
+              title: r.title,
+              detail: r.detail,
+              clock: r.clock,
+              cadence: r.cadence,
+            },
+            remove: false,
+          })),
+        )
+      ) {
+        setFeedback("Offline queue is full. Reconnect to sync.");
+        return;
+      }
+      setRows([]);
+      setLocked(false);
+      batch.current = "";
+      setSaved(
+        "Queued " +
+          valid.length +
+          " planner " +
+          (valid.length === 1 ? "entry" : "entries") +
+          " · not synced",
+      );
+      if (panel === "chat")
+        setChat(
+          (c) =>
+            [
+              ...c,
+              {
+                role: "assistant",
+                text: "Queued for sync. Keep this tab open.",
+              },
+            ].slice(-30) as ChatLine[],
+        );
+      else setPanel(null);
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setLocked(true);

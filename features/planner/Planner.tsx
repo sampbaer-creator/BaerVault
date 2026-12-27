@@ -22,7 +22,10 @@ import {
   totalSpending,
   categoryRemaining,
 } from "@/lib/demo/finance";
-import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
+import {
+  usePreferences,
+  useCurrencyFormatter,
+} from "@/components/preferences/PreferencesProvider";
 import { WeekCalendar, RoutineWeek } from "./Week";
 import { DayMoney } from "./DayMoney";
 import { useDemoSchedule } from "./Schedule";
@@ -33,6 +36,8 @@ import type { MonthSelection } from "@/lib/helpers/monthSelection";
 import { getDemoItems, storeDemoItems } from "./demoSession";
 import { changePlanner, readPlanner, addBatch } from "./actions";
 import { Focus, Horizon } from "./Focus";
+import { useOfflinePlanner } from "./OfflineProvider";
+import { applyPending, type PendingEdit } from "./offline-model";
 import { Editor } from "./Editor";
 import { areas, plannerHref } from "./Frame";
 import {
@@ -65,8 +70,8 @@ const mapping: Record<string, Kind> = {
 };
 const pretty = (d: string, options: Intl.DateTimeFormatOptions) =>
   dateOf(d).toLocaleDateString("en-US", options);
-const weekStart = (day: string) =>
-  shift(day, -((dateOf(day).getDay() + 6) % 7));
+const weekStart = (day: string, sunday: boolean) =>
+  shift(day, -((dateOf(day).getDay() + (sunday ? 0 : 6)) % 7));
 function scheduled(i: Entry) {
   return !["Note", "Grocery", "Vision"].includes(i.kind);
 }
@@ -88,14 +93,19 @@ export function Planner({
   const demo = workspace === "demo";
   const demoSchedule = useDemoSchedule();
   const params = useSearchParams();
-  const requested = params.get("view") || "Today";
+  const { preferences } = usePreferences();
+  const requested = params.get("view") || preferences.defaultDay;
   const view =
     areas.some((a) => a.views.includes(requested)) || requested === "Search"
       ? requested
       : "Today";
-  const [allItems, setItems] = useState<Entry[]>(() =>
+  const offline = useOfflinePlanner();
+  const [baseItems, setItems] = useState<Entry[]>(() =>
     demo ? getDemoItems() : (initial ?? []),
   );
+  const allItems = offline.queue.length
+    ? applyPending(baseItems, offline.queue)
+    : baseItems;
   const items = allItems.filter((i) => !i.metadata?.archived);
   const archived = allItems.filter((i) => i.metadata?.archived);
   const [today, setToday] = useState(demo ? demoDay : "");
@@ -107,12 +117,14 @@ export function Planner({
   const revision = useRef(0);
   const [error, fail] = useState("");
   const [search, find] = useState("");
+  const [noteQuery, setNoteQuery] = useState("");
+  const [noteLabel, setNoteLabel] = useState("");
   const [filter, setFilter] = useState("All");
   const [notice, tell] = useState("");
   const [showArchive, setShowArchive] = useState(false);
   const [taskScope, setTaskScope] = useState("Today");
   const [undoItem, setUndoItem] = useState<Entry | null>(null);
-  const [online, setOnline] = useState(true);
+
   useEffect(() => {
     if (!notice) return;
     const timeout = setTimeout(() => {
@@ -137,7 +149,9 @@ export function Planner({
     month: "long",
     day: "numeric",
   });
-  const week = Array.from({ length: 7 }, (_, i) => shift(weekStart(day), i));
+  const week = Array.from({ length: 7 }, (_, i) =>
+    shift(weekStart(day, preferences.weekStart === "sunday"), i),
+  );
   const dayItems = items
     .filter((i) => scheduled(i) && occurs(i, day))
     .sort((a, b) => (a.clock || "99").localeCompare(b.clock || "99"));
@@ -198,6 +212,24 @@ export function Planner({
       i.kind === "Grocery" || i.cadence === "Once" ? i.day : day,
     );
   const finished = dayItems.filter(done).length;
+  const noteItems = items.filter((i) => i.kind === kind).reverse();
+  const noteRank = (item: Entry) =>
+    item.metadata?.boardOrder ??
+    noteItems.findIndex((i) => i.id === item.id) * 1024;
+  const orderedNotes = [...noteItems].sort(
+    (a, b) =>
+      Number(!!b.metadata?.pinned) - Number(!!a.metadata?.pinned) ||
+      noteRank(a) - noteRank(b) ||
+      a.id.localeCompare(b.id),
+  );
+  const displayedNotes = orderedNotes.filter(
+    (i) =>
+      (!noteLabel || i.metadata?.label === noteLabel) &&
+      [i.title, i.detail, i.metadata?.label]
+        .join(" ")
+        .toLowerCase()
+        .includes(noteQuery.trim().toLowerCase()),
+  );
   const list =
     showArchive && isSearch
       ? archived
@@ -211,13 +243,7 @@ export function Planner({
         : shopping
           ? groceries
           : notes
-            ? items
-                .filter((i) => i.kind === kind)
-                .reverse()
-                .sort(
-                  (a, b) =>
-                    Number(!!b.metadata?.pinned) - Number(!!a.metadata?.pinned),
-                )
+            ? displayedNotes
             : isDay
               ? dayItems.filter((i) => i.kind !== "Habit")
               : view === "Calendar"
@@ -247,7 +273,14 @@ export function Planner({
     };
   }, [demo]);
   useEffect(() => {
-    if (draft || busy || (!demo && !initial)) return;
+    if (
+      draft ||
+      busy ||
+      (!demo && !initial) ||
+      offline.queue.length ||
+      !offline.online
+    )
+      return;
     let current = true;
     const refresh = async () => {
       const version = revision.current;
@@ -272,19 +305,36 @@ export function Planner({
       window.removeEventListener("focus", refresh);
       window.removeEventListener("baervault:assistant-saved", refresh);
     };
-  }, [demo, initial, busy, draft, workspace]);
+  }, [
+    demo,
+    initial,
+    busy,
+    draft,
+    workspace,
+    offline.queue.length,
+    offline.online,
+  ]);
 
   useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    const timer = setTimeout(update, 0);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
+    const synced = (event: Event) =>
+      setItems((items) =>
+        applyPending(items, [(event as CustomEvent<PendingEdit>).detail]),
+      );
+    const discarded = () => {
+      revision.current++;
+      setItems(demo ? getDemoItems() : (initial ?? []));
+      if (!demo && navigator.onLine)
+        void readPlanner(workspace)
+          .then(setItems)
+          .catch(() => fail("Reload to refresh your planner."));
     };
-  }, []);
+    window.addEventListener("baervault:planner-synced", synced);
+    window.addEventListener("baervault:planner-discarded", discarded);
+    return () => {
+      window.removeEventListener("baervault:planner-synced", synced);
+      window.removeEventListener("baervault:planner-discarded", discarded);
+    };
+  }, [demo, initial, workspace]);
   const notified = useRef(new Set<string>());
   useEffect(() => {
     if (demo) return;
@@ -349,7 +399,17 @@ export function Planner({
   async function save(item: Entry, remove = false) {
     if (busy) return false;
     setUndoItem(null);
-    const before = allItems;
+    if (!navigator.onLine || offline.queue.length) {
+      if (!offline.enqueue([{ entry: item, remove }])) {
+        fail("Offline queue is full. Reconnect to sync.");
+        return false;
+      }
+      revision.current++;
+      edit(null);
+      tell("Queued " + item.title + " · not synced yet");
+      return true;
+    }
+    const before = baseItems;
     const next = {
       ...item,
       version: item.version + 1,
@@ -382,9 +442,27 @@ export function Planner({
       setBusy(false);
     }
   }
+  function moveNote(item: Entry, delta: number) {
+    const group = orderedNotes.filter(
+      (i) => !!i.metadata?.pinned === !!item.metadata?.pinned,
+    );
+    const n = group.findIndex((i) => i.id === item.id),
+      target = group[n + delta];
+    if (!target) return;
+    const other = group[n + 2 * delta];
+    const order = other
+      ? (noteRank(target) + noteRank(other)) / 2
+      : noteRank(target) + delta * 1024;
+    void save({ ...item, metadata: { ...item.metadata, boardOrder: order } });
+  }
   async function ingredient(name: string) {
     const i = blank("Grocery", day);
-    if (await save({ ...i, title: name })) tell(name + " added to groceries");
+    if (
+      (await save({ ...i, title: name })) &&
+      navigator.onLine &&
+      !offline.queue.length
+    )
+      tell(name + " added to groceries");
   }
   async function addWeekGroceries() {
     const existing = new Set(
@@ -412,6 +490,16 @@ export function Planner({
       .map((title) => ({ ...blank("Grocery", day), title }));
     if (!entries.length) {
       tell("All ingredients are already on your list");
+      return;
+    }
+    if (!navigator.onLine || offline.queue.length) {
+      if (
+        !offline.enqueue(entries.map((entry) => ({ entry, remove: false })))
+      ) {
+        fail("Offline queue is full. Reconnect to sync.");
+        return;
+      }
+      tell(entries.length + " ingredients queued");
       return;
     }
     setBusy(true);
@@ -790,12 +878,7 @@ export function Planner({
         )}
       </div>
       {error && !draft && <p role="alert">{error}</p>}
-      {!online && !demo && (
-        <div className="bv-notice" role="status">
-          Offline · Changes need a connection. Your current planner remains
-          visible.
-        </div>
-      )}
+
       {notice && (
         <div className="bv-notice" role="status">
           {notice}
@@ -858,35 +941,98 @@ export function Planner({
         </button>
       )}
       {notes ? (
-        <div className="bv-paper">
-          {list.map((i, index) => (
-            <button className="bv-card" key={i.id} onClick={() => open(i)}>
-              {kind === "Vision" && (
-                <div className={"bv-scene tone" + (index % 3)}>
-                  <Horizon progress={(index % 3) * 0.35} />
-                </div>
-              )}
-              <h2>
-                {i.metadata?.pinned ? "📌 " : ""}
-                {i.title}
-              </h2>
-              <p>{i.detail}</p>
-              <small>
-                {pretty(i.day, {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-              </small>
+        <>
+          <div className="bv-card bv-note-controls">
+            <input
+              className="bv-search"
+              type="search"
+              aria-label="Search notes"
+              placeholder="Search this view"
+              value={noteQuery}
+              onChange={(e) => setNoteQuery(e.target.value)}
+            />
+            <select
+              aria-label="Filter note label"
+              value={noteLabel}
+              onChange={(e) => setNoteLabel(e.target.value)}
+            >
+              <option value="">All labels</option>
+              {[
+                ...new Set(
+                  noteItems.map((i) => i.metadata?.label).filter(Boolean),
+                ),
+              ]
+                .sort()
+                .map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+            </select>
+          </div>
+          <div className="bv-paper">
+            {list.map((i, index) => {
+              const group = orderedNotes.filter(
+                (n) => !!n.metadata?.pinned === !!i.metadata?.pinned,
+              );
+              const n = group.findIndex((x) => x.id === i.id);
+              return (
+                <article
+                  className="bv-card bv-note-card"
+                  key={i.id}
+                  data-tone={i.metadata?.tone ?? "paper"}
+                >
+                  <button className="bv-note-open" onClick={() => open(i)}>
+                    {kind === "Vision" && (
+                      <div className={"bv-scene tone" + (index % 3)}>
+                        <Horizon progress={(index % 3) * 0.35} />
+                      </div>
+                    )}
+                    <h2>
+                      {i.metadata?.pinned ? "📌 " : ""}
+                      {i.title}
+                    </h2>
+                    {i.metadata?.label && <small>{i.metadata.label}</small>}
+                    <p>{i.detail}</p>
+                    {i.metadata?.checklist?.length ? (
+                      <small>
+                        {i.metadata.checklist.filter((s) => s.done).length}/
+                        {i.metadata.checklist.length} steps complete
+                      </small>
+                    ) : null}
+                  </button>
+                  <div className="bv-note-actions">
+                    <small>
+                      {pretty(i.day, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </small>
+                    <button
+                      disabled={busy || n === 0}
+                      aria-label={"Move " + i.title + " earlier"}
+                      onClick={() => moveNote(i, -1)}
+                    >
+                      ←
+                    </button>
+                    <button
+                      disabled={busy || n === group.length - 1}
+                      aria-label={"Move " + i.title + " later"}
+                      onClick={() => moveNote(i, 1)}
+                    >
+                      →
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+            <button
+              className="bv-card bv-new"
+              onClick={() => open(blank(kind, day))}
+            >
+              <IconPlus /> New {kind.toLowerCase()}
             </button>
-          ))}
-          <button
-            className="bv-card bv-new"
-            onClick={() => open(blank(kind, day))}
-          >
-            <IconPlus /> New {kind.toLowerCase()}
-          </button>
-        </div>
+          </div>
+        </>
       ) : (
         <div className="bv-grid">
           <div className="bv-stack">
@@ -990,7 +1136,13 @@ export function Planner({
                         <small key={d}>{pretty(d, { weekday: "short" })}</small>
                       ))}
                       {Array.from({ length: 42 }, (_, n) =>
-                        shift(weekStart(day.slice(0, 8) + "01"), n),
+                        shift(
+                          weekStart(
+                            day.slice(0, 8) + "01",
+                            preferences.weekStart === "sunday",
+                          ),
+                          n,
+                        ),
                       ).map((d) => (
                         <button
                           key={d}
@@ -1057,7 +1209,7 @@ export function Planner({
                 ))}
               </section>
             )}
-            {isDay && dailyMoney}
+            {isDay && preferences.showMoneyToday && dailyMoney}
             {isDay && (
               <WorkspaceLink
                 className="bv-card bv-section"
@@ -1076,7 +1228,7 @@ export function Planner({
           <div className="bv-stack">
             {view === "Calendar" ? (
               <>
-                {dailyMoney}
+                {(!isDay || preferences.showMoneyToday) && dailyMoney}
                 {schedule}
               </>
             ) : shared ? (
@@ -1125,7 +1277,7 @@ export function Planner({
                 ) : (
                   <>
                     {habitsCard}
-                    {money}
+                    {(!isDay || preferences.showMoneyToday) && money}
                   </>
                 )}
               </>

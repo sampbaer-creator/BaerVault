@@ -181,6 +181,45 @@ test("assistant confirmation is atomic, idempotent, uses the ledger and respects
     ]);
     assert.equal(await count("budget_entries"), 2);
     assert.equal((await summary())?.spent, 122.32);
+    const existingId = (
+      await db.query<{ id: string }>(
+        "select id from budget_entries where description='Costco'",
+      )
+    ).rows[0].id;
+    const linkId = crypto.randomUUID();
+    await db.query(
+      "insert into finance_commitments(id,household_id,direction,title,amount,due_date,category) select $1,id,'expense','Costco',42.32,'2026-12-26','Groceries' from households where clerk_org_id='org_a'",
+      [linkId],
+    );
+    await jwt("a", "org_b");
+    await assert.rejects(
+      db.query("select link_finance_commitment($1,$2)", [linkId, existingId]),
+    );
+    await jwt("a", "org_a");
+    await db.query("select link_finance_commitment($1,$2)", [
+      linkId,
+      existingId,
+    ]);
+    await db.query("select link_finance_commitment($1,$2)", [
+      linkId,
+      existingId,
+    ]);
+    assert.equal(
+      await count("budget_entries"),
+      2,
+      "linking cannot post a duplicate",
+    );
+    const duplicate = crypto.randomUUID();
+    await db.query(
+      "insert into finance_commitments(id,household_id,direction,title,amount,due_date,category) select $1,id,'expense','Duplicate Costco',42.32,'2026-12-26','Groceries' from households where clerk_org_id='org_a'",
+      [duplicate],
+    );
+    await assert.rejects(
+      db.query("select link_finance_commitment($1,$2)", [
+        duplicate,
+        existingId,
+      ]),
+    );
     await db.query("delete from budget_entries where description='Electric'");
     await jwt("b", "org_a");
     assert.equal(await count("planner_items"), 1);
