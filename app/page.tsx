@@ -3,7 +3,7 @@ import { IconArrowRight } from "@tabler/icons-react";
 import { BaerVaultLogo } from "@/components/brand/BaerVaultLogo";
 import { TrackedLink } from "@/components/shared/TrackedLink";
 import { ThemeToggle } from "@/features/planner/Frame";
-import { DaySample, Explore } from "@/features/planner/Preview";
+import { DaySample, Explore, CaptureSample } from "@/features/planner/Preview";
 import styles from "./page.module.css";
 
 export default function Welcome() {
@@ -62,6 +62,7 @@ export default function Welcome() {
         <h2>Make room for the whole day.</h2>
         <Explore />
       </section>
+      <CaptureSample />
       <section id="pricing" className={styles.price}>
         <div>
           <h2>Free during early access.</h2>

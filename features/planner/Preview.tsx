@@ -129,3 +129,46 @@ export function Explore() {
     </>
   );
 }
+
+export function CaptureSample() {
+  const [stage, setStage] = useState(0);
+  return (
+    <section className={styles.captureSample}>
+      <div>
+        <h2>
+          One sentence.
+          <br />
+          Two things planned.
+        </h2>
+        <p>
+          Use a single line to plan your day and update the household list.
+          Check who can see each item before you save.
+        </p>
+      </div>
+      <div className="bv-card" aria-live="polite">
+        <small>Quick capture · Example</small>
+        <p>Walk tomorrow at 7 am, buy oat milk</p>
+        {stage > 0 && (
+          <>
+            <div>
+              <strong>Walk</strong>
+              <small>Tomorrow at 7 am · Private</small>
+            </div>
+            <div>
+              <strong>Oat milk</strong>
+              <small>Groceries · Household</small>
+            </div>
+          </>
+        )}
+        {stage === 2 && (
+          <p>
+            <IconCheck size={17} /> Added to this example only.
+          </p>
+        )}
+        <button className="bv-btn" onClick={() => setStage((stage + 1) % 3)}>
+          {["Review example", "Confirm both", "Try again"][stage]}
+        </button>
+      </div>
+    </section>
+  );
+}

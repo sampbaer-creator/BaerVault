@@ -1147,3 +1147,127 @@ footer.bv-caption {
     display: none;
   }
 }
+.bv-timetable {
+  max-height: 65dvh;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.bv-hours,
+.bv-checks {
+  display: grid;
+  align-items: stretch;
+  text-align: center;
+  grid-template-columns: 54px repeat(7, minmax(81px, 1fr));
+  font-size: 13px;
+}
+.bv-hours > button,
+.bv-hours > span {
+  position: sticky;
+  top: 0;
+  background: var(--app-surface-raised);
+  padding: 10px 0;
+  z-index: 1;
+}
+.bv-hours > small {
+  padding-top: 7px;
+}
+.bv-hours > div {
+  min-height: 48px;
+  border-left: 1px solid #a694823b;
+  border-top: 1px solid #a694823b;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+}
+.bv-hours [data-selected="true"] {
+  background: #fff6e622;
+}
+.bv-hours > div button {
+  flex: 1;
+  border-radius: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: var(--app-accent-soft);
+  padding: 5px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.bv-hours > div button small {
+  display: block;
+  margin-bottom: 3px;
+}
+.bv-hours > div button[data-complete="true"] {
+  text-decoration: line-through;
+}
+.bv-hours > div button[data-kind="Work"] {
+  background: #cadaf0;
+  color: #334961;
+}
+.bv-hours > div button[data-kind="Task"] {
+  background: #ffe2c9;
+  color: #683524;
+}
+.bv-hours > div .bv-slot {
+  opacity: 0;
+  text-align: center;
+  font-size: 18px;
+}
+.bv-hours > div .bv-slot:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.bv-checks {
+  grid-template-columns: minmax(80px, 1.75fr) repeat(7, minmax(27px, 1fr));
+  margin-top: 12px;
+  overflow: auto;
+}
+.bv-checks button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+.bv-checks .bv-routine {
+  text-align: left;
+  justify-items: start;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  padding-right: 6px;
+}
+.bv-dot span {
+  border: 1px solid #91817790;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+.bv-dot[aria-pressed="true"] span,
+.bv-hours > button[aria-pressed="true"],
+.bv-checks > button[aria-pressed="true"]:not(.bv-dot) {
+  background: var(--app-accent);
+  color: var(--app-surface);
+  border-radius: 22px;
+}
+.bv-dot[data-due="false"] span {
+  width: 5px;
+  height: 5px;
+  background: #85786f70;
+}
+.bv-hours > small,
+.bv-hours > span {
+  position: sticky;
+  left: 0;
+  background: var(--app-surface-raised);
+  z-index: 2;
+}
+.bv-hours > span {
+  z-index: 3;
+}
+.bv-hours > small:last-of-type {
+  border-radius: 0 0 0 14px;
+}
+.bv-hours > span:first-child {
+  border-radius: 14px 0 0;
+}

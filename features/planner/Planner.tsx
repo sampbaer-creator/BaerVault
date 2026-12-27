@@ -22,6 +22,7 @@ import {
   categoryRemaining,
 } from "@/lib/demo/finance";
 import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
+import { WeekCalendar, RoutineWeek } from "./Week";
 import { Capture } from "./Capture";
 import { changePlanner, readPlanner, addBatch } from "./actions";
 import { Focus, Horizon } from "./Focus";
@@ -88,6 +89,7 @@ export function Planner({
     demo ? (demoSession ?? sampleItems()) : (initial ?? []),
   );
   const [today, setToday] = useState(demo ? demoDay : "");
+  const [calendarMode, setCalendarMode] = useState("Week");
   const [selected, select] = useState("");
   const day = selected || today || "2000-01-01";
   const [draft, edit] = useState<Entry | null>(null);
@@ -143,9 +145,11 @@ export function Planner({
         ? items.filter((i) => i.kind === kind).reverse()
         : isDay
           ? dayItems.filter((i) => i.kind !== "Habit")
-          : view === "Tasks"
-            ? dayItems.filter((i) => i.kind === "Task" || i.kind === "Work")
-            : dayItems.filter((i) => i.kind === kind);
+          : view === "Calendar"
+            ? dayItems
+            : view === "Tasks"
+              ? dayItems.filter((i) => i.kind === "Task" || i.kind === "Work")
+              : dayItems.filter((i) => i.kind === kind);
   useEffect(() => {
     if (demo) return;
     const update = () => setToday(dateKey(new Date()));
@@ -316,7 +320,9 @@ export function Planner({
                 ? "Shopping list"
                 : view === "Meals"
                   ? "Meal plan"
-                  : view}
+                  : view === "Calendar"
+                    ? dateTitle
+                    : view}
         </h2>
         {view === "Tasks" || shopping ? (
           <select
@@ -592,47 +598,87 @@ export function Planner({
       ) : (
         <div className="bv-grid">
           <div className="bv-stack">
+            {health && (
+              <RoutineWeek
+                week={week}
+                day={day}
+                entries={items.filter((i) => i.kind === kind)}
+                select={select}
+                open={open}
+                save={save}
+                busy={busy}
+              />
+            )}
             {view === "Calendar" ? (
-              <div className="bv-card bv-calendar">
-                <div className="bv-section">
-                  <button
-                    aria-label="Previous month"
-                    onClick={() =>
-                      select(shift(day, 0 - dateOf(day).getDate()))
-                    }
-                  >
-                    <IconChevronLeft />
-                  </button>
+              <div className="bv-card">
+                <div className="bv-period">
                   <h2>{pretty(day, { month: "long", year: "numeric" })}</h2>
-                  <button
-                    aria-label="Next month"
-                    onClick={() =>
-                      select(
-                        shift(day.slice(0, 8) + "01", 32).slice(0, 8) + "01",
-                      )
-                    }
-                  >
-                    <IconChevronRight />
-                  </button>
+                  <div className="bv-switch">
+                    {["Week", "Month"].map((mode) => (
+                      <button
+                        key={mode}
+                        aria-pressed={calendarMode === mode}
+                        onClick={() => setCalendarMode(mode)}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div>
-                  {week.map((d) => (
-                    <small key={d}>{pretty(d, { weekday: "short" })}</small>
-                  ))}
-                  {Array.from({ length: 42 }, (_, n) =>
-                    shift(weekStart(day.slice(0, 8) + "01"), n),
-                  ).map((d) => (
-                    <button
-                      key={d}
-                      aria-pressed={d === day}
-                      data-muted={d.slice(0, 7) !== day.slice(0, 7)}
-                      onClick={() => select(d)}
-                    >
-                      {dateOf(d).getDate()}
-                      {items.some((i) => scheduled(i) && occurs(i, d)) && <i />}
-                    </button>
-                  ))}
-                </div>
+                {calendarMode === "Week" ? (
+                  <WeekCalendar
+                    week={week}
+                    day={day}
+                    entries={items.filter(scheduled)}
+                    select={select}
+                    open={open}
+                  />
+                ) : (
+                  <div className="bv-calendar">
+                    <div className="bv-section">
+                      <button
+                        aria-label="Previous month"
+                        onClick={() =>
+                          select(shift(day, 0 - dateOf(day).getDate()))
+                        }
+                      >
+                        <IconChevronLeft />
+                      </button>
+                      <button onClick={() => select("")}>Today</button>
+                      <button
+                        aria-label="Next month"
+                        onClick={() =>
+                          select(
+                            shift(day.slice(0, 8) + "01", 32).slice(0, 8) +
+                              "01",
+                          )
+                        }
+                      >
+                        <IconChevronRight />
+                      </button>
+                    </div>
+                    <div>
+                      {week.map((d) => (
+                        <small key={d}>{pretty(d, { weekday: "short" })}</small>
+                      ))}
+                      {Array.from({ length: 42 }, (_, n) =>
+                        shift(weekStart(day.slice(0, 8) + "01"), n),
+                      ).map((d) => (
+                        <button
+                          key={d}
+                          aria-pressed={d === day}
+                          data-muted={d.slice(0, 7) !== day.slice(0, 7)}
+                          onClick={() => select(d)}
+                        >
+                          {dateOf(d).getDate()}
+                          {items.some((i) => scheduled(i) && occurs(i, d)) && (
+                            <i />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : view === "Focus" ? (
               focus
