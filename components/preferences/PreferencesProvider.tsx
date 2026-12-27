@@ -3,12 +3,15 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export type ThemeMode = "system" | "light" | "dark";
+export type AtmosphereMode = "live" | "still" | "off";
 type Preferences = {
+  atmosphere: AtmosphereMode;
   theme: ThemeMode;
   currency: string;
 };
 const defaults: Preferences = {
   theme: "system",
+  atmosphere: "live",
   currency: "USD",
 };
 type ContextValue = {
@@ -34,8 +37,17 @@ export function PreferencesProvider({
           const theme = ["system", "light", "dark"].includes(parsed.theme ?? "")
             ? (parsed.theme as ThemeMode)
             : defaults.theme;
-          const currency = ["USD", "CAD", "EUR", "GBP"].includes(parsed.currency ?? "") ? parsed.currency! : defaults.currency;
-          setPreferences({ ...defaults, currency, theme });
+          const currency = ["USD", "CAD", "EUR", "GBP"].includes(
+            parsed.currency ?? "",
+          )
+            ? parsed.currency!
+            : defaults.currency;
+          const atmosphere = ["live", "still", "off"].includes(
+            parsed.atmosphere ?? "",
+          )
+            ? parsed.atmosphere!
+            : defaults.atmosphere;
+          setPreferences({ ...defaults, currency, theme, atmosphere });
         }
       } catch {}
       setStorageReady(true);
@@ -47,22 +59,35 @@ export function PreferencesProvider({
     const root = document.documentElement;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const applyTheme = () => {
-      const resolvedTheme = preferences.theme === "system"
-        ? (media.matches ? "dark" : "light")
-        : preferences.theme;
+      const resolvedTheme =
+        preferences.theme === "system"
+          ? media.matches
+            ? "dark"
+            : "light"
+          : preferences.theme;
       root.dataset.theme = resolvedTheme;
       root.style.colorScheme = resolvedTheme;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute(
-        "content",
-        resolvedTheme === "dark" ? "#18211e" : "#f7f3ed",
-      );
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute(
+          "content",
+          resolvedTheme === "dark" ? "#18211e" : "#f7f3ed",
+        );
     };
     applyTheme();
     media.addEventListener("change", applyTheme);
     delete root.dataset.palette;
     delete root.dataset.density;
     delete root.dataset.motion;
-    try { localStorage.setItem("bearvault-preferences", JSON.stringify(preferences)); } catch { /* Private browsing can disable persistence. */ }
+    root.dataset.atmosphere = preferences.atmosphere;
+    try {
+      localStorage.setItem(
+        "bearvault-preferences",
+        JSON.stringify(preferences),
+      );
+    } catch {
+      /* Private browsing can disable persistence. */
+    }
     return () => media.removeEventListener("change", applyTheme);
   }, [preferences, storageReady]);
   const value = useMemo(

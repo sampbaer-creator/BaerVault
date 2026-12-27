@@ -3,10 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
 import { navigationSpring } from "@/lib/ui/motion";
 
-import {
-  IconCurrencyDollar,
-  IconMoonStars,
-} from "@tabler/icons-react";
+import { IconCurrencyDollar, IconMoonStars } from "@tabler/icons-react";
 
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
 import styles from "./SettingsWorkspace.module.css";
@@ -37,6 +34,20 @@ export function PreferencesPanel() {
             }
           />
         </Field>
+        <Field
+          label="Atmosphere"
+          description="Live lighting and particles, a still material finish, or the original appearance. Your device’s accessibility settings are always respected."
+        >
+          <Segment
+            value={preferences.atmosphere}
+            options={["live", "still", "off"]}
+            onChange={(atmosphere) =>
+              update({
+                atmosphere: atmosphere as typeof preferences.atmosphere,
+              })
+            }
+          />
+        </Field>
       </section>
       <section id="formatting" aria-labelledby="formatting-title">
         <div className={styles.sectionHeading}>
@@ -62,7 +73,9 @@ export function PreferencesPanel() {
             <option value="GBP">GBP — British Pound</option>
           </select>
         </Field>
-        <p className={styles.note}>This changes display formatting, not exchange rates.</p>
+        <p className={styles.note}>
+          This changes display formatting, not exchange rates.
+        </p>
       </section>
     </>
   );
@@ -113,7 +126,14 @@ function Segment({
           aria-pressed={value === option}
           onClick={() => onChange(option)}
         >
-          {value === option ? <motion.i aria-hidden="true" className={styles.segmentIndicator} layoutId={id} transition={reduced ? { duration: 0 } : navigationSpring} /> : null}
+          {value === option ? (
+            <motion.i
+              aria-hidden="true"
+              className={styles.segmentIndicator}
+              layoutId={id}
+              transition={reduced ? { duration: 0 } : navigationSpring}
+            />
+          ) : null}
           <span>{option}</span>
         </button>
       ))}
