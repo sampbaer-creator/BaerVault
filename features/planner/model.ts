@@ -36,6 +36,16 @@ export const plannerMetaSchema = z.object({
   label: z.string().max(80).optional(),
   boardOrder: z.number().finite().min(-1e9).max(1e9).optional(),
   tone: z.enum(["sun", "forest", "slate", "paper"]).optional(),
+  measure: z
+    .object({
+      goal: z.number().finite().positive().max(100000),
+      unit: z.string().trim().min(1).max(30),
+    })
+    .optional(),
+  readings: z
+    .record(z.string().date(), z.number().finite().min(0).max(100000))
+    .refine((v) => Object.keys(v).length <= 366)
+    .optional(),
 });
 export type PlannerMeta = z.infer<typeof plannerMetaSchema>;
 export const entrySchema = z.object({
@@ -102,7 +112,43 @@ export function blank(kind: Kind, day: string): Entry {
         : "Once",
   };
 }
+export function recordReading(item: Entry, day: string, value: number): Entry {
+  const goal = item.metadata?.measure?.goal;
+  if (
+    !goal ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 100000 ||
+    !occurs(item, day)
+  )
+    return item;
+  const readings = {
+    ...item.metadata?.readings,
+    [day]: Math.round(value * 100) / 100,
+  };
+  const trimmed = Object.fromEntries(
+    Object.entries(readings)
+      .filter(([key]) => key !== day)
+      .sort(([a], [b]) => b.localeCompare(a))
+      .slice(0, 365)
+      .concat([[day, readings[day]]]),
+  );
+  return {
+    ...item,
+    metadata: { ...item.metadata, readings: trimmed },
+    checks:
+      trimmed[day] >= goal
+        ? [...new Set([...item.checks, day])]
+        : item.checks.filter((d) => d !== day),
+  };
+}
 export function toggle(item: Entry, day: string) {
+  if (item.metadata?.measure)
+    return recordReading(
+      item,
+      day,
+      item.checks.includes(day) ? 0 : item.metadata.measure.goal,
+    );
   return {
     ...item,
     checks: item.checks.includes(day)

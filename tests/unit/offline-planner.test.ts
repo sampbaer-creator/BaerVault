@@ -34,3 +34,21 @@ test("lost responses match exact version and content only", () => {
   );
   assert.equal(matchesCommitted(op, { ...settled, version: 2 }), false);
 });
+
+test("quantified habit tracks actual daily value and completion without changing other days", async () => {
+  const { recordReading, toggle } =
+    await import("../../features/planner/model");
+  const habit = {
+    ...blank("Habit", "2026-12-27"),
+    title: "Read",
+    metadata: { measure: { goal: 20, unit: "pages" } },
+  };
+  const partial = recordReading(habit, "2026-12-27", 12);
+  assert.equal(partial.metadata?.readings?.["2026-12-27"], 12);
+  assert.equal(partial.checks.length, 0);
+  const full = recordReading(partial, "2026-12-28", 24);
+  assert.deepEqual(full.checks, ["2026-12-28"]);
+  const reopened = toggle(full, "2026-12-28");
+  assert.equal(reopened.metadata?.readings?.["2026-12-28"], 0);
+  assert.equal(reopened.metadata?.readings?.["2026-12-27"], 12);
+});

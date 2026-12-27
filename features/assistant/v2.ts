@@ -124,6 +124,10 @@ export function assistantV2(
           : "I couldn't find that planner entry. Try its exact title.",
       );
     const i = matches[0];
+    if (operation === "complete" && i.metadata?.measure)
+      return reply(
+        "This routine has a numeric goal. Open its progress control to enter the actual amount.",
+      );
     if (operation === "move" && i.cadence !== "Once")
       return reply(
         "This entry repeats. Use its editor to move or skip a single occurrence.",

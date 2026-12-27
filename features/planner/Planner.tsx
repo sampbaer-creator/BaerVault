@@ -52,6 +52,7 @@ import {
   toggle,
   timeLabel,
   routines,
+  recordReading,
 } from "./model";
 
 const mapping: Record<string, Kind> = {
@@ -123,6 +124,12 @@ export function Planner({
   const [notice, tell] = useState("");
   const [showArchive, setShowArchive] = useState(false);
   const [taskScope, setTaskScope] = useState("Today");
+  const [reading, setReading] = useState<{
+    item: Entry;
+    value: string;
+    day: string;
+  } | null>(null);
+  const [copyConfirm, setCopyConfirm] = useState(false);
   const [undoItem, setUndoItem] = useState<Entry | null>(null);
 
   useEffect(() => {
@@ -515,6 +522,71 @@ export function Planner({
       setBusy(false);
     }
   }
+  async function copyMeals() {
+    const targets: Entry[] = [];
+    const mealItems = items.filter((i) => i.kind === "Meal");
+    for (const d of week) {
+      const next = shift(d, 7);
+      for (const meal of mealItems.filter((i) => occurs(i, d))) {
+        const same = (i: Entry) =>
+          i.title.trim().toLowerCase() === meal.title.trim().toLowerCase() &&
+          (i.metadata?.mealSlot ?? "Dinner") ===
+            (meal.metadata?.mealSlot ?? "Dinner");
+        if (
+          mealItems.some((i) => occurs(i, next) && same(i)) ||
+          targets.some((i) => i.day === next && same(i))
+        )
+          continue;
+        targets.push({
+          ...blank("Meal", next),
+          title: meal.title,
+          detail: meal.detail,
+          clock: meal.clock,
+          metadata: {
+            mealSlot: meal.metadata?.mealSlot,
+            quantity: meal.metadata?.quantity,
+          },
+        });
+      }
+    }
+    setCopyConfirm(false);
+    const entries = targets.slice(0, 12);
+    if (!entries.length) {
+      tell("Next week already has these meals.");
+      return;
+    }
+    if (!navigator.onLine || offline.queue.length) {
+      if (
+        !offline.enqueue(entries.map((entry) => ({ entry, remove: false })))
+      ) {
+        fail("Offline queue is full.");
+        return;
+      }
+      tell(
+        entries.length +
+          " meals queued" +
+          (targets.length > 12 ? ". Copy again for the remaining meals." : ""),
+      );
+      return;
+    }
+    setBusy(true);
+    revision.current++;
+    try {
+      if (!demo && !(await addBatch(entries, workspace))) throw Error();
+      const next = [...allItems, ...entries.map((i) => ({ ...i, version: 1 }))];
+      setItems(next);
+      if (demo) storeDemoItems(next);
+      tell(
+        entries.length +
+          " meals copied to next week" +
+          (targets.length > 12 ? ". Copy again for the remaining meals." : ""),
+      );
+    } catch {
+      fail("Could not copy meals. Refresh and retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
   if (!today)
     return (
       <div className="bv-card" role="status">
@@ -588,6 +660,23 @@ export function Planner({
             <small>{i.detail}</small>
           ) : null}
         </button>
+        {i.metadata?.measure && occurs(i, day) && (
+          <button
+            className="bv-reading"
+            disabled={busy}
+            aria-label={"Log progress for " + i.title}
+            onClick={() =>
+              setReading({
+                item: i,
+                day,
+                value: String(i.metadata?.readings?.[day] ?? 0),
+              })
+            }
+          >
+            {i.metadata.readings?.[day] ?? 0}/{i.metadata.measure.goal}{" "}
+            {i.metadata.measure.unit}
+          </button>
+        )}
         {!compact && !shopping && <span className="bv-kind">{i.kind}</span>}
         {shopping && <IconChevronRight aria-hidden size={17} />}
         {i.metadata?.archived && (
@@ -878,6 +967,58 @@ export function Planner({
         )}
       </div>
       {error && !draft && <p role="alert">{error}</p>}
+      {reading && (
+        <section className="bv-card">
+          <form
+            className="bv-schedule-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const item = allItems.find((i) => i.id === reading.item.id);
+              if (
+                !item ||
+                !item.metadata?.measure ||
+                !occurs(item, reading.day)
+              ) {
+                fail("This routine is no longer scheduled on that day.");
+                setReading(null);
+                return;
+              }
+              const value = Number(reading.value);
+              if (!Number.isFinite(value) || value < 0 || value > 100000)
+                return;
+              if (await save(recordReading(item, reading.day, value)))
+                setReading(null);
+            }}
+          >
+            <label>
+              {reading.item.title} · {reading.item.metadata?.measure?.unit} ·{" "}
+              {reading.day}
+              <input
+                autoFocus
+                type="number"
+                required
+                min="0"
+                max="100000"
+                step="0.01"
+                value={reading.value}
+                onChange={(e) =>
+                  setReading({ ...reading, value: e.target.value })
+                }
+              />
+            </label>
+            <button className="bv-btn" type="submit" disabled={busy}>
+              Log progress
+            </button>
+            <button
+              type="button"
+              className="bv-add"
+              onClick={() => setReading(null)}
+            >
+              Cancel
+            </button>
+          </form>
+        </section>
+      )}
 
       {notice && (
         <div className="bv-notice" role="status">
@@ -1182,11 +1323,41 @@ export function Planner({
                   <button
                     className="bv-add"
                     disabled={busy}
+                    onClick={() => setCopyConfirm((v) => !v)}
+                  >
+                    Copy to next week
+                  </button>
+                  <button
+                    className="bv-add"
+                    disabled={busy}
                     onClick={() => void addWeekGroceries()}
                   >
                     Add ingredients to groceries
                   </button>
                 </div>
+                {copyConfirm && (
+                  <div className="bv-schedule-confirm">
+                    <p>
+                      Copy this week’s meals to matching days next week?
+                      Existing matching meals are skipped.
+                    </p>
+                    <div className="bv-flex">
+                      <button
+                        className="bv-btn"
+                        disabled={busy}
+                        onClick={() => void copyMeals()}
+                      >
+                        Confirm copy
+                      </button>
+                      <button
+                        className="bv-add"
+                        onClick={() => setCopyConfirm(false)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {week.map((d) => (
                   <div className="bv-meal-day" key={d}>
                     <strong>{pretty(d, { weekday: "long" })}</strong>
@@ -1255,6 +1426,26 @@ export function Planner({
                 {health ? (
                   <div className="bv-card">
                     <h2>This week</h2>
+                    {(() => {
+                      const days = Array.from({ length: 30 }, (_, i) =>
+                        shift(today, -i),
+                      );
+                      const rows = items.filter((i) => i.kind === kind);
+                      const scheduled = days.flatMap((d) =>
+                        rows.filter((i) => occurs(i, d)).map((i) => ({ i, d })),
+                      );
+                      const count = scheduled.filter(({ i, d }) =>
+                        i.checks.includes(d),
+                      ).length;
+                      return (
+                        <div className="bv-stat">
+                          {scheduled.length
+                            ? Math.round((count / scheduled.length) * 100)
+                            : 0}
+                          %<small> · completion, last 30 days</small>
+                        </div>
+                      );
+                    })()}
                     {week.map((d) => {
                       const rows = items.filter(
                         (i) => i.kind === kind && occurs(i, d),
