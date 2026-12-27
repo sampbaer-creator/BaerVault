@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
+import { Atmosphere } from "@/features/appearance/Atmosphere";
 import { Composer } from "@/features/assistant/Composer";
 import { ProfileMenu } from "@/components/ui/ProfileMenu";
 import { PurchaseLink } from "@/components/ui/PurchaseLink";
@@ -194,6 +195,7 @@ export function Frame({
 }) {
   return (
     <div className="bv-frame">
+      <Atmosphere />
       <a className="bv-skip" href="#main-content">
         Skip to content
       </a>

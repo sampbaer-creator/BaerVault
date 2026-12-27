@@ -81,3 +81,7 @@ Open `http://localhost:3000`. Configure the required service credentials in `.en
 ## License
 
 MIT License. See [LICENSE](LICENSE).
+
+## Atmosphere
+
+Settings → Theme → Atmosphere offers Live, Still, and Off. The decorative header stage uses one resolution-capped WebGL pass with a deterministic tileable normal, roughness and ambient-occlusion texture, a procedural high-dynamic-range sky, soft analytic shadows, plane-reflection rays, approximated subsurface transmission and atmospheric scattering, drifting motion-blurred particles, grain, and a scene-only tone/color grade. The immutable WebP stills were rendered from the same material; unsupported GPUs, reduced motion, high-contrast and reduced-transparency settings use still or plain CSS. The canvas never receives input and pauses when out of view or the tab is hidden. No new API, database, external model, or personal-data access.

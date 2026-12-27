@@ -5,10 +5,12 @@ import { TrackedLink } from "@/components/shared/TrackedLink";
 import { ThemeToggle } from "@/features/planner/Frame";
 import { DaySample, Explore, CaptureSample } from "@/features/planner/Preview";
 import styles from "./page.module.css";
+import { Atmosphere } from "@/features/appearance/Atmosphere";
 
 export default function Welcome() {
   return (
     <main className={"bv-site " + styles.site}>
+      <Atmosphere minimal />
       <header className="bv-top">
         <Link href="/">
           <BaerVaultLogo />

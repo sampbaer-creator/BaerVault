@@ -1,0 +1,206 @@
+/* One quiet material stage. It is behind the chrome, clipped to the first
+   section, never fixed over a ledger or used to render text. */
+:root {
+  --bv-material-back: #f3ebe1;
+  --bv-material-paper: rgba(255, 253, 249, 0.87);
+  --bv-material-edge: rgba(255, 255, 255, 0.88);
+  --bv-material-contact: rgba(77, 55, 39, 0.085);
+  --bv-material-float: rgba(75, 55, 39, 0.14);
+  --bv-material-highlight: rgba(255, 255, 255, 0.72);
+  --bv-material-scrim: #f0e7dc;
+  --bv-material-image: url("/appearance/material-light.webp");
+  --bv-material-phone: url("/appearance/material-light-phone.webp");
+  --bv-material-gradient: linear-gradient(
+    150deg,
+    #f5ede2 5%,
+    #e9d8c9 46%,
+    #cbbcad 77%,
+    #dfdcd4
+  );
+}
+:root[data-theme="dark"] {
+  --bv-material-back: #172321;
+  --bv-material-paper: rgba(34, 48, 46, 0.94);
+  --bv-material-edge: rgba(229, 244, 231, 0.15);
+  --bv-material-contact: rgba(0, 0, 0, 0.28);
+  --bv-material-float: rgba(0, 0, 0, 0.38);
+  --bv-material-highlight: rgba(229, 244, 231, 0.09);
+  --bv-material-scrim: #192625;
+  --bv-material-image: url("/appearance/material-dark.webp");
+  --bv-material-phone: url("/appearance/material-dark-phone.webp");
+  --bv-material-gradient: linear-gradient(
+    145deg,
+    #243330,
+    #192624 48%,
+    #2f3436 79%,
+    #463a32
+  );
+}
+.bv-frame,
+.bv-site {
+  position: relative;
+  isolation: isolate;
+}
+:root:not([data-atmosphere="off"]) .bv-frame,
+:root:not([data-atmosphere="off"]) .bv-site {
+  background: var(--bv-material-back);
+}
+:root:not([data-atmosphere="off"]) .bv-frame {
+  --bv-pane: var(--bv-material-paper);
+  --bv-rim: var(--bv-material-edge);
+  --bv-shadow:
+    0 2px 7px var(--bv-material-contact),
+    0 15px 30px -18px var(--bv-material-float),
+    inset 0 1px 0 var(--bv-material-highlight);
+}
+.bv-frame > .bv-atmosphere,
+.bv-site > .bv-atmosphere {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  height: min(710px, 90vh);
+  margin: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bv-material-image), var(--bv-material-gradient);
+  background-size: cover;
+  background-position: center top;
+  -webkit-mask-image: linear-gradient(#000 0%, #000 40%, transparent 100%);
+  mask-image: linear-gradient(#000 0%, #000 40%, transparent 100%);
+  animation: none;
+}
+.bv-site > .bv-atmosphere {
+  background: var(--bv-material-gradient);
+}
+.bv-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--bv-material-scrim) 0%,
+    transparent 72%
+  );
+  opacity: 0.35;
+}
+.bv-atmosphere-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.bv-atmosphere-canvas[data-rendering="true"] {
+  opacity: 1;
+}
+[data-atmosphere="off"] .bv-atmosphere {
+  display: none;
+}
+:root:not([data-atmosphere="off"]) .bv-frame .bv-card,
+:root:not([data-atmosphere="off"]) .bv-frame .bv-week,
+:root:not([data-atmosphere="off"]) .bv-frame .bv-notice {
+  background:
+    linear-gradient(145deg, var(--bv-material-highlight), transparent 56%),
+    var(--bv-material-paper);
+  box-shadow: var(--bv-shadow);
+  border-color: var(--bv-material-edge);
+  /* The GPU stage has a finite height; opaque content needs no live backdrop blur. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:not([data-atmosphere="off"]) .bv-frame .bv-item,
+:root:not([data-atmosphere="off"]) .bv-frame .bv-money-row {
+  background: color-mix(in srgb, var(--app-surface) 74%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--bv-material-highlight),
+    0 1px 2px var(--bv-material-contact);
+}
+:root:not([data-atmosphere="off"]) .bv-nav {
+  background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+  box-shadow:
+    0 7px 22px var(--bv-material-float),
+    inset 0 1px 0 var(--bv-material-highlight);
+  border-color: var(--bv-material-edge);
+}
+:root:not([data-atmosphere="off"]) .bv-nav a[aria-current],
+:root:not([data-atmosphere="off"]) .bv-week button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 1px 0 var(--bv-material-highlight),
+    0 3px 9px var(--bv-material-contact);
+}
+:root:not([data-atmosphere="off"]) .bv-ai-button,
+:root:not([data-atmosphere="off"]) .bv-global-plus,
+:root:not([data-atmosphere="off"]) .bv-frame .bv-btn,
+:root:not([data-atmosphere="off"]) .bv-site .bv-btn {
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.17),
+    transparent 52%
+  );
+  box-shadow:
+    0 3px 12px var(--bv-material-float),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+:root:not([data-atmosphere="off"]) .bv-quick-grid button,
+:root:not([data-atmosphere="off"]) .bv-draft-summary,
+:root:not([data-atmosphere="off"]) .bv-chat-line {
+  background-image: linear-gradient(
+    145deg,
+    var(--bv-material-highlight),
+    transparent 75%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--bv-material-highlight),
+    0 2px 6px var(--bv-material-contact);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-atmosphere="off"])
+    :is(.bv-global-plus, .bv-ai-button, .bv-quick-grid button, .bv-btn) {
+    transition:
+      transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 150ms ease;
+  }
+  :root:not([data-atmosphere="off"])
+    :is(.bv-global-plus, .bv-ai-button, .bv-quick-grid button, .bv-btn):hover {
+    transform: translateY(-1px);
+  }
+  :root:not([data-atmosphere="off"])
+    :is(.bv-global-plus, .bv-ai-button, .bv-quick-grid button, .bv-btn):active {
+    transform: translateY(1px) scale(0.985);
+  }
+}
+@media (max-width: 760px) {
+  .bv-frame > .bv-atmosphere,
+  .bv-site > .bv-atmosphere {
+    height: min(540px, 80vh);
+    background-image: var(--bv-material-phone), var(--bv-material-gradient);
+    background-size: cover;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-atmosphere-canvas {
+    display: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bv-atmosphere {
+    display: none;
+  }
+  :root:not([data-atmosphere="off"]) .bv-frame,
+  :root:not([data-atmosphere="off"]) .bv-site {
+    background: var(--app-background);
+  }
+  :root:not([data-atmosphere="off"])
+    .bv-frame
+    :is(.bv-card, .bv-week, .bv-notice, .bv-item, .bv-money-row, .bv-nav) {
+    background: var(--app-surface);
+    backdrop-filter: none;
+  }
+}
+@media print {
+  .bv-atmosphere {
+    display: none !important;
+  }
+}
