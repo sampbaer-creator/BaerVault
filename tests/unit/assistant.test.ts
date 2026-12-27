@@ -122,3 +122,38 @@ test("keyless capture supports purchase, new category, budget, and contextual fo
   );
   assert.equal(localReply("delete groceries", today, summary).rows.length, 0);
 });
+
+test("currency markers take precedence over quantities and times; ambiguous values require clarification", () => {
+  assert.equal(
+    localReply("record 2 coffees for $10", today, summary).rows[0].amount,
+    10,
+  );
+  assert.equal(
+    localReply("spent at 7 pm $42 at Costco", today, summary).rows[0].amount,
+    42,
+  );
+  assert.equal(
+    localReply("spent $42.123 at Costco", today, summary).rows.length,
+    0,
+  );
+  assert.equal(
+    localReply("record 2 coffees for 10", today, summary).rows.length,
+    0,
+  );
+  assert.equal(
+    localReply("spent $10 and $20 on groceries", today, summary).rows.length,
+    0,
+  );
+  assert.equal(
+    localReply("spent -$10 at Costco", today, summary).rows.length,
+    0,
+  );
+  assert.equal(
+    localReply("spent $1,23 at Costco", today, summary).rows.length,
+    0,
+  );
+  assert.equal(
+    localReply("create category 401k", today, summary).rows[0].kind,
+    "Category",
+  );
+});
