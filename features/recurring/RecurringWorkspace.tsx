@@ -6,9 +6,9 @@ import { type BudgetMonth } from "@/lib/demo/finance";
 import type { UpcomingPayment } from "@/lib/helpers/recurring";
 import styles from "./RecurringWorkspace.module.css";
 
-export function RecurringWorkspace({ month, upcoming = [] }: { month: BudgetMonth; upcoming?: UpcomingPayment[] }) {
+export function RecurringWorkspace({ month, upcoming = [], today = new Date().toISOString().slice(0, 10) }: { month: BudgetMonth; upcoming?: UpcomingPayment[]; today?: string }) {
   const money = useCurrencyFormatter();
-  const today = new Date().toISOString().slice(0, 10);
+  upcoming = upcoming.filter(p => p.estimated ? p.date >= today : p.date > today);
   const items = month.categories.flatMap((category) => category.purchases.map((purchase) => ({ ...purchase, category: category.name }))).filter((item) => item.date <= today).sort((a, b) => b.date.localeCompare(a.date));
   const paid = items.reduce((sum, item) => sum + item.amount, 0);
   const remaining = upcoming.reduce((sum, item) => sum + item.amount, 0);

@@ -1,5 +1,7 @@
 "use client";
 import { Fragment, useEffect, useRef } from "react";
+import type { CashRow } from "./cash";
+import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
 import { IconCheck } from "@tabler/icons-react";
 import { blank, dateOf, occurs, timeLabel, toggle, type Entry } from "./model";
 
@@ -19,7 +21,15 @@ const full = (d: string) =>
     day: "numeric",
   });
 
-export function WeekCalendar({ week, day, entries, select, open }: WeekProps) {
+export function WeekCalendar({
+  week,
+  day,
+  entries,
+  select,
+  open,
+  cash,
+}: WeekProps & { cash: CashRow[] }) {
+  const currency = useCurrencyFormatter();
   const viewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const grid = viewport.current;
@@ -65,6 +75,31 @@ export function WeekCalendar({ week, day, entries, select, open }: WeekProps) {
             {weekday(d)} {dateOf(d).getDate()}
           </button>
         ))}
+        {cash.some((r) => week.includes(r.date)) && (
+          <>
+            <small>Money</small>
+            {week.map((d) => (
+              <div key={d} data-selected={day === d}>
+                {cash
+                  .filter((r) => r.date === d)
+                  .map((r) => (
+                    <button
+                      key={r.id}
+                      className="bv-calendar-money"
+                      onClick={() => select(d)}
+                      aria-label={r.name + ", " + r.label + ", " + full(d)}
+                    >
+                      <small>
+                        {r.type === "income" ? "+" : ""}
+                        {currency.format(r.amount)}
+                      </small>
+                      {r.name}
+                    </button>
+                  ))}
+              </div>
+            ))}
+          </>
+        )}
         {Array.from(times)
           .sort()
           .map((hour) => {

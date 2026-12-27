@@ -1,4 +1,5 @@
 "use client";
+import { demoPayments } from "@/lib/demo/payments";
 import { use } from "react";
 import { Money } from "@/features/planner/Money";
 import { useDemoLedger } from "@/components/demo/demoLedger";
@@ -25,26 +26,7 @@ export default function DemoMoney({
       today={demoDay}
       budget={{ ...ledger, month }}
       period={period}
-      upcoming={
-        key === "2026-8"
-          ? [
-              {
-                id: "power",
-                name: "Electric bill",
-                amount: 128,
-                date: "2026-08-24",
-                estimated: true,
-              },
-              {
-                id: "internet",
-                name: "Internet",
-                amount: 79,
-                date: "2026-08-27",
-                estimated: true,
-              },
-            ]
-          : []
-      }
+      upcoming={demoPayments(ledger, key)}
     />
   );
 }

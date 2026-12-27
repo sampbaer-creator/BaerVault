@@ -1271,3 +1271,24 @@ footer.bv-caption {
 .bv-hours > span:first-child {
   border-radius: 14px 0 0;
 }
+.bv-money-row strong[data-flow="income"] {
+  color: var(--money-positive);
+}
+.bv-money-row strong {
+  white-space: nowrap;
+}
+.bv-money-row span {
+  min-width: 0;
+}
+.bv-hours > div button.bv-calendar-money {
+  background: #dbe7d5;
+  color: #294728;
+}
+.bv-grocery-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  padding: 4px 0 10px;
+  color: var(--app-accent);
+}

@@ -23,6 +23,10 @@ import {
 } from "@/lib/demo/finance";
 import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
 import { WeekCalendar, RoutineWeek } from "./Week";
+import { DayMoney } from "./DayMoney";
+import { calendarCash } from "./cash";
+import type { UpcomingPayment } from "@/lib/helpers/recurring";
+import type { MonthSelection } from "@/lib/helpers/monthSelection";
 import { Capture } from "./Capture";
 import { changePlanner, readPlanner, addBatch } from "./actions";
 import { Focus, Horizon } from "./Focus";
@@ -73,10 +77,14 @@ export function Planner({
   workspace,
   initial,
   budget,
+  upcoming,
+  period,
 }: {
   workspace: string;
   initial: Entry[] | null;
   budget: BudgetMonth | null;
+  upcoming: UpcomingPayment[] | null;
+  period: MonthSelection;
 }) {
   const demo = workspace === "demo";
   const params = useSearchParams();
@@ -125,6 +133,38 @@ export function Planner({
     .filter((i) => scheduled(i) && occurs(i, day))
     .sort((a, b) => (a.clock || "99").localeCompare(b.clock || "99"));
   const habits = dayItems.filter((i) => i.kind === "Habit");
+  const cash = budget ? calendarCash(budget, upcoming, today) : [];
+  const moneyDates = new Set(cash.map((r) => r.date));
+  const cashMonth = period.year + "-" + String(period.month).padStart(2, "0");
+  const dailyMoney =
+    day.slice(0, 7) === cashMonth ? (
+      <DayMoney
+        rows={cash}
+        day={day}
+        today={today}
+        base={prefix}
+        unavailable={!budget || !upcoming}
+        calendar={view === "Calendar"}
+      />
+    ) : (
+      <Link
+        prefetch={false}
+        className="bv-card bv-section"
+        href={
+          prefix +
+          "/money?year=" +
+          day.slice(0, 4) +
+          "&month=" +
+          Number(day.slice(5, 7))
+        }
+      >
+        <h2>
+          <IconWallet />
+          Money for {pretty(day, { month: "long", year: "numeric" })}
+        </h2>
+        <IconArrowUpRight size={18} />
+      </Link>
+    );
   const groceries = items.filter((i) => i.kind === "Grocery");
   const groceryBudget = budget?.categories.find((c) => /grocer/i.test(c.name));
   const planned = budget ? totalPlanned(budget) : 0;
@@ -411,6 +451,12 @@ export function Planner({
         </h2>
         <IconArrowUpRight size={19} />
       </Link>
+      {!shared && groceryBudget && (
+        <Link href={route("Groceries")} className="bv-grocery-summary">
+          Groceries · {currency.format(categoryRemaining(groceryBudget))} left{" "}
+          <IconChevronRight size={15} />
+        </Link>
+      )}
       {budget && (!shared || groceryBudget) ? (
         <>
           <div className="bv-stat">
@@ -554,7 +600,10 @@ export function Planner({
               <small>{pretty(d, { weekday: "short" })}</small>
               {dateOf(d).getDate()}
               <i>
-                {items.some((i) => scheduled(i) && occurs(i, d)) ? "•" : ""}
+                {moneyDates.has(d) ||
+                items.some((i) => scheduled(i) && occurs(i, d))
+                  ? "•"
+                  : ""}
               </i>
             </button>
           ))}
@@ -630,6 +679,7 @@ export function Planner({
                     week={week}
                     day={day}
                     entries={items.filter(scheduled)}
+                    cash={cash}
                     select={select}
                     open={open}
                   />
@@ -671,9 +721,10 @@ export function Planner({
                           onClick={() => select(d)}
                         >
                           {dateOf(d).getDate()}
-                          {items.some((i) => scheduled(i) && occurs(i, d)) && (
-                            <i />
-                          )}
+                          {(moneyDates.has(d) ||
+                            items.some(
+                              (i) => scheduled(i) && occurs(i, d),
+                            )) && <i />}
                         </button>
                       ))}
                     </div>
@@ -685,6 +736,7 @@ export function Planner({
             ) : (
               schedule
             )}
+            {isDay && dailyMoney}
             {isDay && (
               <Link className="bv-card bv-section" href={route("Groceries")}>
                 <h2>
@@ -699,7 +751,10 @@ export function Planner({
           </div>
           <div className="bv-stack">
             {view === "Calendar" ? (
-              schedule
+              <>
+                {dailyMoney}
+                {schedule}
+              </>
             ) : shared ? (
               <>
                 {money}

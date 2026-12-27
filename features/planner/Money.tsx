@@ -20,6 +20,7 @@ import {
   type MonthSelection,
 } from "@/lib/helpers/monthSelection";
 import type { UpcomingPayment } from "@/lib/helpers/recurring";
+import { calendarCash, cashPeriod } from "./cash";
 import { dateOf, shift } from "./model";
 
 type Line = {
@@ -60,33 +61,21 @@ export function Money({
   const monday = shift(cursor, -((dateOf(cursor).getDay() + 6) % 7));
   const from = weekly && monday > start ? monday : start;
   const until = weekly && shift(monday, 6) < end ? shift(monday, 6) : end;
-  const inside = (r: { date: string }) => r.date >= from && r.date <= until;
+
   const short = (d: string) =>
     dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const query = monthQuery(period);
   const tx = base + "/transactions?" + query;
   const plan = base + "/budget?" + query;
-  const expenses = budget.categories
-    .flatMap((c) =>
-      c.purchases.map((p) => ({ ...p, name: p.description, label: c.name })),
-    )
-    .filter(inside)
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const bills = (upcoming ?? [])
-    .filter((p) => p.estimated && inside(p) && p.date >= today)
-    .map((p) => ({ ...p, label: "Estimate" }));
-  const income = budget.incomeEntries
-    .filter(inside)
-    .map((i) => ({
-      ...i,
-      name: i.source,
-      label: i.date > today ? "Expected" : i.owner,
-    }))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const spent = total(expenses),
-    due = total(bills),
-    received = total(income),
-    left = received - spent - due;
+  const {
+    spending: expenses,
+    bills,
+    income,
+    spent,
+    due,
+    received,
+    left,
+  } = cashPeriod(calendarCash(budget, upcoming, today), from, until, today);
   const denom = Math.max(received, spent + due, 1);
   function column(title: string, rows: Line[], url: string, add?: string) {
     return (
@@ -102,13 +91,15 @@ export function Money({
           </Link>
         </div>
         <div className="bv-stat">
-          {title === "Upcoming" && !upcoming
+          {title === "Upcoming" && !upcoming && !rows.length
             ? "Unavailable"
             : money.format(total(rows))}
         </div>
         <p className="bv-caption">
           {title === "Upcoming"
-            ? "Estimated recurring payments"
+            ? upcoming
+              ? "Scheduled payments and estimates"
+              : "Scheduled only · Estimates unavailable"
             : rows.length + " entries"}
         </p>
         {rows.slice(0, 5).map((r) => (
@@ -185,7 +176,7 @@ export function Money({
           <div>
             <p className="bv-caption">
               {upcoming
-                ? "Projected after estimated bills"
+                ? "Projected after upcoming bills"
                 : "Income less expenses"}
             </p>
             <h1>{money.format(left)}</h1>
@@ -194,9 +185,8 @@ export function Money({
               <i style={{ width: (due / denom) * 100 + "%" }} />
             </div>
             <div className="bv-caption">
-              Spent {money.format(spent)} · Estimated bills{" "}
-              {upcoming ? money.format(due) : "unavailable"} · Income{" "}
-              {money.format(received)}
+              Spent {money.format(spent)} · Upcoming {money.format(due)} ·
+              Income {money.format(received)}
             </div>
           </div>
           <div>
