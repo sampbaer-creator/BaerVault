@@ -181,6 +181,61 @@ export function Editor({
             />
           </label>
         )}
+        {["Habit", "Care", "Workout"].includes(item.kind) && (
+          <div className="bv-checklist">
+            <label className="bv-inline-check">
+              <input
+                type="checkbox"
+                checked={!!meta.measure}
+                onChange={(e) =>
+                  patchMeta({
+                    measure: e.target.checked
+                      ? { goal: 1, unit: "count" }
+                      : undefined,
+                  })
+                }
+              />{" "}
+              Track a numeric goal
+            </label>
+            {meta.measure && (
+              <div className="bv-flex">
+                <label>
+                  Daily goal
+                  <input
+                    type="number"
+                    min="0.01"
+                    max="100000"
+                    step="0.01"
+                    required
+                    value={meta.measure.goal || ""}
+                    onChange={(e) =>
+                      patchMeta({
+                        measure: {
+                          ...meta.measure!,
+                          goal: Number(e.target.value),
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Unit
+                  <input
+                    required
+                    maxLength={30}
+                    value={meta.measure.unit}
+                    onChange={(e) =>
+                      patchMeta({
+                        measure: { ...meta.measure!, unit: e.target.value },
+                      })
+                    }
+                    placeholder="minutes, pages, reps"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+        )}
         {["Grocery", "Meal"].includes(item.kind) && (
           <label>
             {item.kind === "Meal" ? "Servings" : "Quantity / unit"}

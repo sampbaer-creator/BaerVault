@@ -661,3 +661,17 @@
   padding-left: 16px;
   text-align: left;
 }
+.bv-reading {
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-raised);
+  color: var(--app-text);
+  border-radius: 12px;
+  font-size: 12px;
+  padding: 8px;
+  max-width: 130px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.bv-meal-day button {
+  overflow-wrap: anywhere;
+}
