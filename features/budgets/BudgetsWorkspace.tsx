@@ -119,7 +119,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     if (pathname.startsWith("/demo") && prefix === "2026-08") return "2026-08-20";
     return local.startsWith(prefix) ? local : prefix + "-01";
   };
-  const [quickDraft, setQuickDraft] = useState<QuickPurchaseDraft>({ ...emptyPurchase, date: defaultDate(), categoryId: "" });
+  const [quickDraft, setQuickDraft] = useState<QuickPurchaseDraft>({ ...emptyPurchase, date: defaultDate(), categoryId: searchParams.get("from")==="groceries" ? categories.find(c=>/grocer/i.test(c.name))?.id ?? "" : "" });
   const quickOpen = searchParams.get("add") === "purchase";
   const [editingPurchaseId, setEditingPurchaseId] = useState<string | null>(null);
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
@@ -188,6 +188,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
   function closeQuickAdd() {
     const query = new URLSearchParams(searchParams.toString());
     query.delete("add");
+    query.delete("from");
     window.history.replaceState(null, "", pathname + (query.size ? "?" + query : ""));
   }
 

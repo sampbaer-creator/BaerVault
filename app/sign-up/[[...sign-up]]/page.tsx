@@ -12,7 +12,7 @@ export default function SignUpPage() {
         <p className={styles.step}>Step 1 of 2</p>
         <SignUp forceRedirectUrl="/onboarding" signInUrl="/sign-in" appearance={{ variables: { colorPrimary: "var(--app-accent)", colorBackground: "var(--app-surface)", colorForeground: "var(--app-text-strong)", borderRadius: "var(--radius-md)", fontFamily: "var(--font-system)" }, options: { socialButtonsPlacement: "top", socialButtonsVariant: "blockButton" } }} />
       </div>
-      <p className={styles.footer}>Secure household finance, built for real life.</p>
+      <p className={styles.footer}>Plan your days and manage your household budget.</p>
       <aside className={styles.illustration} aria-hidden="true"><Illustration name="onboarding-household" width={420} height={280} /></aside>
     </main>
   );

@@ -132,3 +132,5 @@
 
 .page{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#e47124 27%,transparent),transparent 56%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,#14548b 30%,transparent),transparent 65%),var(--app-background)}
 .authCard{background:var(--app-surface)!important;border-radius:26px!important}
+.page{background:var(--bv-bg)}
+.page .brand{color:var(--app-text-strong)}

@@ -261,3 +261,4 @@
   .eyebrow { display: none; }
   .note { margin-top: 12px; }
 }
+.page{background:var(--bv-bg)}

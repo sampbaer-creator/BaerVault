@@ -26,7 +26,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         <div className={styles.icon}><IconHome size={24} /></div>
         <p className={styles.eyebrow}>Step 1 of 2</p>
         <h1>Set up your household</h1>
-        <p className={styles.intro}>Create a household or select one you have joined. Everyone in the active household shares the same BaerVault data.</p>
+        <p className={styles.intro}>Create a household or select one you have joined. Share meals, groceries and finances. Your day, health routines and notes stay private.</p>
         <div className={styles.clerkPanel}>
           <OrganizationList hidePersonal skipInvitationScreen={false} afterCreateOrganizationUrl="/onboarding?step=budget" afterSelectOrganizationUrl="/dashboard" />
         </div>
