@@ -24,7 +24,7 @@ Apply `supabase/migrations/20261227021622_planner_items.sql` after the earlier m
 
 Every signed-in and demo workspace page has Quick Add and the assistant. Expenses and income enter the existing household ledger, category plans set the total for their selected month, and planner entries use their existing privacy rules. Confirming a batch is atomic and retries with the same batch ID are idempotent. The demo uses local example data and resets on reload.
 
-For generative intent classification, create an unbilled Gemini API key with access to Gemini 3.1 Flash-Lite and set server-only `GEMINI_API_KEY` in the production environment. Do not enable billing if free-only use is required. BaerVault sends only fixed grammar words and anonymized references, restores values locally, and computes budget summaries from the full household ledger. No exact user amounts, dates, merchant names, raw chat history, or budget balances are sent to Gemini. Missing keys, provider errors and quota limits can use Quick Add or local command parsing. The assistant never saves a model response until the user confirms the editable drafts.
+The assistant uses local command parsing and the actual household ledger. No external AI provider or API key is required. Purchases, new categories, monthly category plans, income and planner entries can be previewed and confirmed; category creation never resets an existing plan. Unrecognized or ambiguous wording may require a follow-up or Quick Add.
 
 Apply `supabase/migrations/20261227024828_assistant.sql` after the planner migration. It adds scoped receipts, a bounded AI request quota, a read-only ledger aggregate, and an authenticated atomic write function.
 

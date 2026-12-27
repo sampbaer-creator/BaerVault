@@ -29,6 +29,7 @@ import {
   draftSchema,
   localReply,
   budgetQuestionDay,
+  effectiveMessage,
   formatMoney,
   cadences,
   kinds,
@@ -54,6 +55,7 @@ const tiles = [
   ["Expense", "Expense", IconWallet],
   ["Income", "Income", IconCash],
   ["Budget", "Budget plan", IconChartPie],
+  ["Category", "Category", IconChartPie],
   ["Task", "Task", IconChecklist],
   ["Event", "Event", IconCalendar],
   ["Grocery", "Grocery", IconShoppingBag],
@@ -65,17 +67,16 @@ const tiles = [
 const examples = [
   "Spent $42 at Costco today",
   "Buy milk and add a task to clean tomorrow",
+  "Add a travel category",
   "How much is left in groceries?",
 ];
 
 export function Composer({
   workspace,
   demo,
-  geminiReady = false,
 }: {
   workspace: string;
   demo: boolean;
-  geminiReady?: boolean;
 }) {
   const router = useRouter(),
     params = useSearchParams();
@@ -90,7 +91,6 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const [source, setSource] = useState<"ai" | "local" | "budget" | null>(null);
   const [saved, setSaved] = useState("");
   const [voice, setVoice] = useState("");
   const [today, setToday] = useState(demo ? demoDay : "");
@@ -130,7 +130,7 @@ export function Composer({
   useEffect(() => {
     if (!panel || !today) return;
     let alive = true;
-    // Summary read is local to BaerVault. It is sent to the model only on opted-in chat messages.
+    // Summary read stays within BaerVault.
     const load = async () => {
       const date = panel === "chat" ? today : defaultDay;
       const s = demo
@@ -237,7 +237,12 @@ export function Composer({
             reply: localReply(
               clean,
               today,
-              shareBudget ? demoSummary(budgetQuestionDay(clean, today)) : null,
+              shareBudget
+                ? demoSummary(
+                    budgetQuestionDay(effectiveMessage(clean, history), today),
+                  )
+                : null,
+              history,
             ),
           }
         : await askAssistant(workspace, {
@@ -251,7 +256,6 @@ export function Composer({
         setMessage(clean);
         return;
       }
-      setSource(result.source);
       setChat(
         (c) =>
           [...c, { role: "assistant", text: result.reply.message }].slice(
@@ -275,7 +279,7 @@ export function Composer({
   async function commit() {
     if (inFlight.current || !rows.length) return;
     const canonical = rows.map((r) =>
-      r.kind === "Budget" ? { ...r, title: r.category } : r,
+      ["Budget", "Category"].includes(r.kind) ? { ...r, title: r.category } : r,
     );
     const clean = canonical.map((r) => draftSchema.safeParse(r));
     const issue = clean.find((r) => !r.success);
@@ -402,13 +406,7 @@ export function Composer({
             <div className="bv-chat-hint">
               {demo
                 ? "Interactive demo · sample data and local parsing"
-                : source === "budget"
-                  ? "Budget totals · calculated locally"
-                  : source === "local"
-                    ? "Local mode · no Gemini response"
-                    : geminiReady
-                      ? "Gemini assistant · review changes before saving"
-                      : "Local assistant · Gemini key not configured"}
+                : "Private assistant · no API key needed"}
             </div>
             <div
               className="bv-chat"
@@ -466,10 +464,13 @@ export function Composer({
             </div>
             <fieldset disabled={busy || locked} className="bv-assistant-fields">
               {rows.map((r, i) => {
-                const finance = ["Expense", "Income", "Budget"].includes(
-                    r.kind,
-                  ),
-                  category = r.kind === "Expense" || r.kind === "Budget";
+                const finance = [
+                    "Expense",
+                    "Income",
+                    "Budget",
+                    "Category",
+                  ].includes(r.kind),
+                  category = ["Expense", "Budget", "Category"].includes(r.kind);
                 if (panel === "chat" && editingIndex !== i)
                   return (
                     <div key={i} className="bv-draft-summary">
@@ -497,7 +498,9 @@ export function Composer({
                           </small>
                         </div>
                         <div>
-                          {finance && <strong>{formatMoney(r.amount)}</strong>}
+                          {finance && r.kind !== "Category" && (
+                            <strong>{formatMoney(r.amount)}</strong>
+                          )}
                           <small>Edit</small>
                         </div>
                       </button>
@@ -550,7 +553,7 @@ export function Composer({
                         </button>
                       )}
                     </div>
-                    {r.kind !== "Budget" && (
+                    {!["Budget", "Category"].includes(r.kind) && (
                       <label>
                         {r.kind === "Expense"
                           ? "Description"
@@ -579,7 +582,7 @@ export function Composer({
                           onChange={(e) => patch(i, { day: e.target.value })}
                         />
                       </label>
-                      {finance ? (
+                      {r.kind === "Category" ? null : finance ? (
                         <label>
                           {r.kind === "Budget"
                             ? "New monthly plan ($)"
@@ -622,7 +625,7 @@ export function Composer({
                             onChange={(e) =>
                               patch(i, {
                                 category: e.target.value,
-                                ...(r.kind === "Budget"
+                                ...(["Budget", "Category"].includes(r.kind)
                                   ? { title: e.target.value }
                                   : {}),
                               })
@@ -632,7 +635,9 @@ export function Composer({
                         <p>
                           {r.kind === "Budget"
                             ? "Sets the total planned amount for the selected month. Creates the category if needed."
-                            : "Records a manual expense. A missing category is created with $0 planned."}
+                            : r.kind === "Category"
+                              ? "Creates a category with $0 planned without changing an existing category’s plan."
+                              : "Records a manual expense. A missing category is created with $0 planned."}
                         </p>
                       </>
                     )}
@@ -740,7 +745,7 @@ export function Composer({
             <p className="bv-caption">
               {demo
                 ? "Demo stays in this browser."
-                : "Gemini reads anonymized commands only. Your amounts, dates, names and budget totals stay within BaerVault."}
+                : "Commands and budget totals stay within BaerVault. Optional voice dictation uses your browser’s speech service."}
             </p>
             <div className="bv-chat-compose">
               <textarea
@@ -778,7 +783,6 @@ export function Composer({
                 onClick={() => {
                   setChat([]);
                   setFeedback("");
-                  setSource(null);
                 }}
               >
                 New chat

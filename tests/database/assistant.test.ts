@@ -112,6 +112,23 @@ test("assistant confirmation is atomic, idempotent, uses the ledger and respects
       1,
       "failed batch rolls back receipt",
     );
+    await commit([
+      {
+        ...newDraft("Category", day),
+        title: "Groceries",
+        category: "groceries",
+      },
+      { ...newDraft("Category", day), title: "Travel", category: "Travel" },
+    ]);
+    assert.equal(
+      (await summary())?.planned,
+      600,
+      "creating an existing category never resets its budget",
+    );
+    assert.equal(
+      (await summary())?.categories.find((c) => c.name === "Travel")?.planned,
+      0,
+    );
     await jwt("b", "org_a");
     assert.equal(await count("planner_items"), 1);
     assert.equal(await count("assistant_receipts"), 0);

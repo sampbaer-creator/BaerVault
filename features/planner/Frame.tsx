@@ -186,13 +186,11 @@ export function Frame({
   children,
   reviewCount = 0,
   workspace = "demo",
-  geminiReady = false,
 }: {
   demo?: boolean;
   children: React.ReactNode;
   reviewCount?: number;
   workspace?: string;
-  geminiReady?: boolean;
 }) {
   return (
     <div className="bv-frame">
@@ -206,12 +204,7 @@ export function Frame({
         {children}
       </main>
       <Suspense>
-        <Composer
-          key={workspace}
-          workspace={workspace}
-          demo={demo}
-          geminiReady={geminiReady}
-        />
+        <Composer key={workspace} workspace={workspace} demo={demo} />
       </Suspense>
     </div>
   );

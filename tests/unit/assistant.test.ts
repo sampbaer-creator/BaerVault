@@ -71,71 +71,54 @@ test("invalid financial drafts cannot be confirmed", () => {
   );
 });
 
-import { maskCommand, geminiReply } from "../../features/assistant/gemini";
-
-test("free Gemini requests contain only masked instructions; real amounts and names are restored locally", async () => {
-  const text =
-    "Spent $42.32 at Secret Merchant on 2026-08-20 and buy special milk";
-  const masked = maskCommand(text);
-  assert.doesNotMatch(
-    masked.masked,
-    /42\.32|Secret|Merchant|2026|special|milk/,
+test("keyless capture supports purchase, new category, budget, and contextual follow-ups", () => {
+  for (const text of [
+    "add $45 at Costco",
+    "log 45 for groceries",
+    "Spent $45 at Costco",
+    "add purchase $45 at Costco",
+  ]) {
+    const row = localReply(text, today, summary).rows[0];
+    assert.equal(row.kind, "Expense", text);
+    assert.equal(row.amount, 45, text);
+    assert.equal(row.category, "Groceries", text);
+  }
+  const category = localReply("add a dining out category", today, summary)
+    .rows[0];
+  assert.equal(category.kind, "Category");
+  assert.equal(category.category, "dining out");
+  const budget = localReply("set groceries to $500 a month", today, summary)
+    .rows[0];
+  assert.equal(budget.kind, "Budget");
+  assert.equal(budget.category, "Groceries");
+  assert.equal(budget.amount, 500);
+  const first = localReply("add an expense at Costco", today, summary);
+  assert.equal(first.rows.length, 0);
+  const follow = localReply("42.32", today, summary, [
+    { role: "user", text: "add an expense at Costco" },
+    { role: "assistant", text: first.message },
+  ]);
+  assert.equal(follow.rows[0].amount, 42.32);
+  assert.equal(follow.rows[0].kind, "Expense");
+  assert.equal(
+    localReply("remind me to pay rent $1000 on Friday", today, summary).rows[0]
+      .kind,
+    "Task",
   );
-  const find = (kind: string, value: string) =>
-    "[" +
-    Object.entries(masked.refs).find(
-      ([, r]) => r.kind === kind && r.value === value,
-    )![0] +
-    "]";
-  const merchant = find("text", "Secret Merchant"),
-    amount = find("amount", "$42.32"),
-    day = find("date", "2026-08-20"),
-    grocery = find("text", "special milk");
-  const fakeFetch: typeof fetch = async (input, init) => {
-    assert.match(String(input), /gemini-3.1-flash-lite:generateContent$/);
-    const body = String(init?.body);
-    assert.doesNotMatch(
-      body,
-      /42\.32|Secret Merchant|2026-08-20|special milk|940\.44/,
-    );
-    const rows = [
-      {
-        kind: "Expense",
-        title: merchant,
-        category: "Groceries",
-        amountRef: amount,
-        date: day,
-        timeRef: "",
-        cadence: "Once",
-        detail: "",
-      },
-      {
-        kind: "Grocery",
-        title: grocery,
-        category: "",
-        amountRef: "",
-        date: "today",
-        timeRef: "",
-        cadence: "Once",
-        detail: "",
-      },
-    ];
-    return new Response(
-      JSON.stringify({
-        candidates: [
-          {
-            content: {
-              parts: [{ text: JSON.stringify({ rows, clarification: "" }) }],
-            },
-          },
-        ],
-      }),
-      { status: 200 },
-    );
-  };
-  const reply = await geminiReply("mock-key", text, today, summary, fakeFetch);
-  assert.equal(reply.rows[0].title, "Secret Merchant");
-  assert.equal(reply.rows[0].amount, 42.32);
-  assert.equal(reply.rows[0].day, today);
-  assert.equal(reply.rows[1].title, "special milk");
+  assert.deepEqual(
+    localReply("add milk and eggs to my grocery list", today, summary).rows.map(
+      (r) => r.title,
+    ),
+    ["milk", "eggs"],
+  );
+  assert.equal(
+    localReply("create habit drink water every weekday", today, summary).rows[0]
+      .cadence,
+    "Weekdays",
+  );
+  assert.match(
+    localReply("How much grocery money is left?", today, summary).message,
+    /remaining/,
+  );
+  assert.equal(localReply("delete groceries", today, summary).rows.length, 0);
 });

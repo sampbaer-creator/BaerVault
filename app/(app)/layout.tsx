@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { countTransactionsToReview } from "@/lib/data/bankTransactions";
 
-export default async function ProtectedAppLayout({ children }: { children: React.ReactNode }) {
+export default async function ProtectedAppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { orgId, userId, redirectToSignIn } = await auth();
 
   if (!userId) return redirectToSignIn();
@@ -19,5 +23,9 @@ export default async function ProtectedAppLayout({ children }: { children: React
   } catch {
     reviewCount = 0;
   }
-  return <AppShell geminiReady={Boolean(process.env.GEMINI_API_KEY)} workspace={orgId+":"+userId} reviewCount={reviewCount}>{children}</AppShell>;
+  return (
+    <AppShell workspace={orgId + ":" + userId} reviewCount={reviewCount}>
+      {children}
+    </AppShell>
+  );
 }

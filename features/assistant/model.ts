@@ -15,7 +15,13 @@ import {
   type BudgetMonth,
 } from "@/lib/demo/finance";
 
-export const kinds = ["Expense", "Income", "Budget", ...types] as const;
+export const kinds = [
+  "Expense",
+  "Income",
+  "Budget",
+  "Category",
+  ...types,
+] as const;
 export type ActionKind = (typeof kinds)[number];
 export const cadences = ["Once", "Daily", "Weekdays", "Weekly"] as const;
 export const validDate = (d: string) =>
@@ -49,7 +55,7 @@ export const draftSchema = fields.superRefine((v, ctx) => {
       message: "Use at most two decimal places",
       path: ["amount"],
     });
-  if (["Expense", "Budget"].includes(v.kind) && !v.category)
+  if (["Expense", "Budget", "Category"].includes(v.kind) && !v.category)
     ctx.addIssue({
       code: "custom",
       message: "Choose a category",
@@ -129,170 +135,421 @@ export const formatMoney = (n: number) =>
     n,
   );
 function guessCategory(s: string, names: string[]) {
-  const exact = names.find((n) => s.toLowerCase().includes(n.toLowerCase()));
+  const exact = [...names]
+    .sort((a, b) => b.length - a.length)
+    .find((n) => s.toLowerCase().includes(n.toLowerCase()));
   if (exact) return exact;
-  const guessed =
-    /costco|smith.s|walmart|grocery|groceries|supermarket|aldi/i.test(s)
-      ? "Groceries"
-      : /restaurant|dining|coffee|cafe|chick-fil-a|pizza/i.test(s)
-        ? "Dining"
-        : /gas|fuel|shell|chevron/i.test(s)
-          ? "Gas & transport"
-          : /rent|mortgage/i.test(s)
-            ? "Housing"
-            : "";
+  const options = [
+    [
+      /costco|smith.s|walmart|grocery|groceries|supermarket|aldi/i,
+      /grocer/i,
+      "Groceries",
+    ],
+    [
+      /restaurant|dining|coffee|cafe|chick-fil-a|pizza|lunch|dinner/i,
+      /din|restaurant|food out/i,
+      "Dining",
+    ],
+    [/\bgas\b|fuel|shell|chevron/i, /gas|fuel|transport/i, "Gas & transport"],
+    [/rent|mortgage/i, /housing|rent/i, "Housing"],
+  ] as const;
+  const option = options.find(([pattern]) => pattern.test(s));
+  return option ? names.find((n) => option[1].test(n)) || option[2] : "";
+}
+const questionStart =
+  /^(?:how|what|why|can you tell|show me|analyze|review|which|list|do i have)\b/i;
+export function isBudgetQuestion(message: string) {
   return (
-    names.find((n) => n.toLowerCase() === guessed.toLowerCase()) || guessed
+    questionStart.test(message.trim()) ||
+    (/\?$/.test(message.trim()) &&
+      !/^(?:can|could|would) you (?:add|log|create|set|record|buy|remind)\b/i.test(
+        message.trim(),
+      ))
   );
 }
-// Local demo/fallback handles explicit, bounded instructions only. No writes happen here.
+const monthNames = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+export function budgetQuestionDay(message: string, day: string) {
+  const d = dateOf(day);
+  const iso = message.match(/\b\d{4}-\d{2}-\d{2}\b/);
+  if (iso && validDate(iso[0])) return iso[0];
+  if (/\blast month\b/i.test(message) || /\bnext month\b/i.test(message)) {
+    d.setDate(1);
+    d.setMonth(d.getMonth() + (/\blast month\b/i.test(message) ? -1 : 1));
+  } else {
+    const named = message.match(
+      new RegExp(
+        "\\b(?:in|for) (" + monthNames.join("|") + ")\\b(?: (\\d{4}))?",
+        "i",
+      ),
+    );
+    if (!named) return day;
+    d.setDate(1);
+    d.setMonth(monthNames.indexOf(named[1].toLowerCase()));
+    if (named[2]) d.setFullYear(Number(named[2]));
+  }
+  const result =
+    d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
+  return validDate(result) ? result : day;
+}
+const dateWords =
+  /\b(?:on\s+)?(?:today|tomorrow|yesterday|next month|last month|this month|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi;
+function entryDate(s: string, day: string) {
+  const explicit = s.match(/\b\d{4}-\d{2}-\d{2}\b/);
+  if (explicit)
+    return {
+      day: explicit[0],
+      text: s
+        .replace(explicit[0], "")
+        .replace(/\bon\s*$/i, "")
+        .trim(),
+    };
+  let result = budgetQuestionDay(s, day);
+  if (/\byesterday\b/i.test(s)) result = shift(day, -1);
+  else if (/\bnext week\b/i.test(s)) result = shift(day, 7);
+  else if (result === day) result = parseLine(s, day).day;
+  return {
+    day: result,
+    text: s.replace(dateWords, "").replace(/\s+/g, " ").trim(),
+  };
+}
+const askAmount = "What is the exact dollar amount?";
+const askCategory = "Which category should I use?";
+const noRows = (message: string): AssistantReply => ({ message, rows: [] });
+export function effectiveMessage(
+  message: string,
+  history: AssistantRequest["history"] = [],
+) {
+  const last = history.at(-1),
+    prior = history.at(-2);
+  if (last?.role === "assistant" && prior?.role === "user") {
+    if (
+      last.text === askAmount &&
+      /^\$?\s*\d[\d,]*(?:\.\d{1,2})?(?: dollars?)?$/i.test(message.trim())
+    )
+      return prior.text + " " + message;
+    if (
+      last.text === askCategory &&
+      /^[\p{L}\d &'-]{1,80}$/u.test(message.trim())
+    )
+      return /\bcategory\b/i.test(prior.text) &&
+        /^(?:add|create|make|new)/i.test(prior.text) &&
+        !/expense|purchase|spent|log/i.test(prior.text)
+        ? "create category called " + message
+        : prior.text + " in category " + message;
+  }
+  return message;
+}
+function answerBudget(
+  message: string,
+  summary: Summary | null,
+): AssistantReply {
+  if (!summary)
+    return noRows(
+      "Enable budget totals to answer questions about your actual ledger.",
+    );
+  const prefix = summary.month + ": ";
+  const category = [...summary.categories]
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((c) => message.toLowerCase().includes(c.name.toLowerCase()));
+  if (category)
+    return noRows(
+      category.name +
+        " has " +
+        formatMoney(category.remaining) +
+        " remaining (" +
+        formatMoney(category.spent) +
+        " spent of " +
+        formatMoney(category.planned) +
+        " planned) in " +
+        summary.month +
+        ".",
+    );
+  if (
+    /categories|category list/i.test(message) &&
+    !/most|top|biggest|over/i.test(message)
+  )
+    return noRows(
+      prefix +
+        (summary.categories
+          .map((c) => c.name + " (" + formatMoney(c.remaining) + " left)")
+          .join("; ") || "No categories yet."),
+    );
+  if (/overspent|over budget/i.test(message))
+    return noRows(
+      prefix +
+        (summary.categories
+          .filter((c) => c.remaining < 0)
+          .map(
+            (c) => c.name + " is " + formatMoney(-c.remaining) + " over budget",
+          )
+          .join("; ") || "No categories are over budget."),
+    );
+  if (/most|top|biggest/i.test(message)) {
+    const top = [...summary.categories].sort((a, b) => b.spent - a.spent)[0];
+    return noRows(
+      prefix +
+        (top && top.spent > 0
+          ? top.name +
+            " has the highest recorded spending: " +
+            formatMoney(top.spent) +
+            "."
+          : "No spending recorded."),
+    );
+  }
+  if (/cash flow|income minus|income after|net income/i.test(message))
+    return noRows(
+      prefix +
+        formatMoney(summary.income - summary.spent) +
+        " recorded income minus spending.",
+    );
+  return noRows(
+    prefix +
+      formatMoney(summary.spent) +
+      " recorded spending, " +
+      formatMoney(summary.income) +
+      " income, " +
+      formatMoney(summary.planned) +
+      " planned, and " +
+      formatMoney(summary.remaining) +
+      " remaining in the plan.",
+  );
+}
+function namedCategory(s: string) {
+  return s
+    .replace(
+      /^(?:add|create|make|new)\s+(?:a\s+)?(?:new\s+)?(?:budget\s+)?category\s*(?:called|named|for|:)?\s*/i,
+      "",
+    )
+    .replace(/^(?:add|create|make|new)\s+(?:a\s+)?(?:new\s+)?/i, "")
+    .replace(/\s+(?:budget )?category\s*$/i, "")
+    .replace(/^["']|["']$/g, "")
+    .trim();
+}
+// Explicit commands only. Every operation is presented for confirmation before a write.
 export function localReply(
   message: string,
   day: string,
   summary: Summary | null,
+  history: AssistantRequest["history"] = [],
 ): AssistantReply {
+  const input = effectiveMessage(message, history)
+    .trim()
+    .replace(/^(?:please\s+|(?:can|could|would) you\s+)/i, "")
+    .replace(/[?!.]+$/, "");
+  if (
+    isBudgetQuestion(message) &&
+    input === message.replace(/[?!.]+$/, "").trim()
+  ) {
+    return /budget|spend|spent|remain|left|income|balance|summary|save|categor|grocer|cash flow|overspent/i.test(
+      message,
+    ) ||
+      summary?.categories.some(
+        (c) =>
+          message.toLowerCase().includes(c.name.toLowerCase()) ||
+          (c.name.toLowerCase() === "groceries" &&
+            /\bgrocer(?:y|ies)\b/i.test(message)),
+      )
+      ? answerBudget(message, summary)
+      : noRows(
+          "I can answer questions about your budget, spending, income and categories, and add entries to your planner.",
+        );
+  }
+  if (
+    /^(?:delete|remove|undo|edit|change|move|refund|transfer|cancel)\b/i.test(
+      input,
+    )
+  )
+    return noRows(
+      "Use the existing budget or planner screen to edit, move or remove saved entries. Here I can add purchases, categories, income and planner items, or set a category budget.",
+    );
   const names = summary?.categories.map((c) => c.name) || [];
   const rows: Draft[] = [];
-  const segments = message
+  const segments = input
     .split(
-      /\n|;|,\s+(?=[a-z])|\band (?:then )?(?=(?:add|buy|remind|spent|record|got paid|log|note|schedule|set|plan)\b)/i,
+      /\n|;|,\s+(?=(?:add|buy|remind|spent|record|log|note|schedule|set|create|plan|received)\b)|\band (?:then )?(?=(?:add|buy|remind|spent|record|got paid|log|note|schedule|set|create|received|plan)\b)/i,
     )
-    .map((t) => t.trim())
+    .map((x) => x.trim())
     .filter(Boolean);
   for (const segment of segments) {
+    const dated = entryDate(segment, day),
+      s = dated.text;
+    if (!validDate(dated.day)) return noRows("Please enter a valid date.");
+    const base = dated.day;
+    const grocery = s.match(
+      /^(?:buy|grocery(?: list)?\s*:|add\s+)(.+?)(?:\s+to (?:my |the |our )?(?:groceries|grocery list))?$/i,
+    );
     if (
-      /\?|^(?:how|what|why|can you tell|show me|analyze|review)\b/i.test(
-        segment,
-      )
-    )
+      grocery &&
+      (/^(?:buy|grocery)\b/i.test(s) ||
+        /\bto (?:my |the |our )?(?:groceries|grocery list)$/i.test(s))
+    ) {
+      for (const title of grocery[1]
+        .split(/,\s*|\s+and\s+/i)
+        .map((x) => x.trim())
+        .filter(Boolean))
+        rows.push({ ...newDraft("Grocery", base), title: title.slice(0, 160) });
       continue;
-    const dateMatch = segment.match(/\b\d{4}-\d{2}-\d{2}\b/);
-    const clean = segment.replace(/\b\d{4}-\d{2}-\d{2}\b/, "").trim();
-    let activeDay =
-      dateMatch && validDate(dateMatch[0])
-        ? dateMatch[0]
-        : parseLine(clean, day).day;
-    if (/\byesterday\b/i.test(clean)) activeDay = shift(day, -1);
-    const nextMonth = /\bnext month\b/i.test(clean);
-    if (nextMonth) {
-      const d = dateOf(day);
-      d.setDate(1);
-      d.setMonth(d.getMonth() + 1);
-      activeDay =
-        d.getFullYear() +
-        "-" +
-        String(d.getMonth() + 1).padStart(2, "0") +
-        "-01";
     }
-    const cash = clean.match(/(?:\$\s*)?(\d[\d,]*(?:\.\d{1,2})?)(?![\d.])/);
-    const amount = cash ? Number(cash[1].replaceAll(",", "")) : 0;
-    const plan = /\b(?:budget|allocate|set .* to)\b/i.test(clean);
+    const planner = s.match(
+      /^(?:add\s+(?:a\s+)?|create\s+(?:a\s+)?)?(task|event|habit|workout|work|note|meal|vision|care|supplement)\b\s*:?\s*(?:to\s+)?(.*)$/i,
+    );
+    const reminder = s.match(/^(?:remind me to|remind me|schedule)\s+(.+)/i);
+    if (
+      planner ||
+      reminder ||
+      /^plan (?:dinner|lunch|breakfast|meal)\b/i.test(s)
+    ) {
+      const kind = (
+        planner
+          ? types.find((t) => t.toLowerCase() === planner[1].toLowerCase())
+          : reminder
+            ? "Task"
+            : "Meal"
+      )!;
+      let body = planner
+        ? planner[2]
+        : reminder
+          ? reminder[1]
+          : s.replace(/^plan\s+/i, "");
+      let detail = "",
+        cadence = newDraft(kind, base).cadence;
+      if (/\b(?:every weekday|weekdays)\b/i.test(body)) cadence = "Weekdays";
+      else if (/\b(?:every day|daily)\b/i.test(body)) cadence = "Daily";
+      else if (/\b(?:weekly|every week)\b/i.test(body)) cadence = "Weekly";
+      body = body
+        .replace(
+          /\b(?:every weekday|weekdays|every day|daily|weekly|every week)\b/gi,
+          "",
+        )
+        .trim();
+      if (kind === "Meal" && /\s+with\s+/i.test(body)) {
+        const parts = body.split(/\s+with\s+/i);
+        body = parts.shift()!;
+        detail = parts.join(" with ");
+      }
+      if (!body) return noRows("What should I call this entry?");
+      const parsed = parseLine(kind + " " + body, base);
+      rows.push({
+        ...newDraft(kind, base),
+        title: parsed.title.slice(0, 160),
+        clock: parsed.clock,
+        detail,
+        cadence,
+      });
+      continue;
+    }
+    const explicitCategory =
+      /^(?:add|create|make|new)\b.*\bcategory\b/i.test(s) &&
+      !/\b(?:expense|purchase|spent|log)\b/i.test(s);
+    const plan =
+      /^(?:budget|allocate|set\b|make\b)/i.test(s) && !explicitCategory;
     const incoming =
       /\b(?:income|paycheck|paid me|got paid|earned|received|deposit)\b/i.test(
-        clean,
+        s,
       );
     const expense =
-      (/\b(?:spent|purchase|expense|paid|costs?|record|log)\b/i.test(clean) ||
-        (/\badd\b/i.test(clean) && /\$|\bdollars?\b/i.test(clean))) &&
-      !incoming;
-    if (cash && amount >= 0 && (plan || incoming || expense)) {
-      const kind = plan ? "Budget" : incoming ? "Income" : "Expense";
-      const category = kind === "Income" ? "" : guessCategory(clean, names);
+      /\b(?:spent|purchase|expense|paid|bought|record|log)\b/i.test(s) ||
+      /^add\s+\$?\d/i.test(s);
+    if (explicitCategory || plan || incoming || expense) {
+      const numericText = s.replace(/\b\d{1,2}:\d{2}\s*(?:am|pm)?\b/gi, "");
+      const cash = numericText.match(/(?:\$\s*)?\d[\d,]*(?:\.\d+)?/);
+      const amount = cash ? Number(cash[0].replace(/[\$,\s]/g, "")) : 0;
+      if (!cash && !explicitCategory) return noRows(askAmount);
+      if (
+        cash &&
+        (!Number.isFinite(amount) ||
+          amount > 999999999 ||
+          Math.abs(amount * 100 - Math.round(amount * 100)) > 0.0001 ||
+          /-\s*\$?\s*\d/.test(s))
+      )
+        return noRows(
+          "Please enter a valid nonnegative amount with up to two decimal places.",
+        );
+      const kind = explicitCategory
+        ? cash
+          ? "Budget"
+          : "Category"
+        : plan
+          ? "Budget"
+          : incoming
+            ? "Income"
+            : "Expense";
+      if ((kind === "Expense" || kind === "Income") && amount <= 0)
+        return noRows("Please enter a positive dollar amount.");
+      const rest = cash
+        ? s
+            .replace(cash[0], "")
+            .replace(/\b(?:dollars?|per month|a month|monthly)\b/gi, "")
+            .replace(/\s+/g, " ")
+            .trim()
+        : s;
+      let category = "";
+      const specified = rest.match(
+        /\s+(?:in|under|to)\s+(?:the\s+)?(?:category\s+)?([^,]+?)(?:\s+category)?$/i,
+      );
+      if (explicitCategory)
+        category = namedCategory(
+          rest
+            .replace(/\s+with\s*(?:a\s*)?(?:budget(?: of)?)?\s*$/i, "")
+            .replace(/\s+(?:at|for|with|of)\s*$/i, ""),
+        );
+      else if (plan)
+        category = rest
+          .replace(/^(?:budget|allocate|set|make)\s*/i, "")
+          .replace(/^(?:for|to)\s+/i, "")
+          .replace(/\s+(?:budget|category|to|at|for)\s*$/i, "")
+          .trim();
+      else if (!incoming)
+        category = specified?.[1].trim() || guessCategory(rest, names);
+      category =
+        names.find((n) => n.toLowerCase() === category.toLowerCase()) ||
+        category;
+      if (kind !== "Income" && !category) return noRows(askCategory);
       const title =
-        kind === "Budget"
-          ? category || "Budget"
-          : clean
-              .replace(cash[0], "")
+        kind === "Budget" || kind === "Category"
+          ? category
+          : rest
               .replace(
-                /^(?:i\s+)?(?:spent|paid|record|log|add|got paid|received|earned|income|expense|purchase)\s*(?:at |for |from )?/i,
+                /^(?:i\s+)?(?:add\s+(?:a\s+)?|record\s+|log\s+)?(?:spent|paid|bought|got paid|received|earned|income|expense|purchase|paycheck)?\s*/i,
                 "",
               )
-              .replace(/\s+(?:today|tomorrow|yesterday|next month)\b/gi, "")
-              .replace(/^\s*(?:at|from|for)\s+/i, "")
+              .replace(/^(?:at|from|for)\s+/i, "")
+              .replace(
+                /\s+(?:in|under|to)\s+(?:the\s+)?(?:category\s+)?[^,]+$/i,
+                "",
+              )
               .trim() || kind;
       rows.push({
-        ...newDraft(kind, activeDay),
+        ...newDraft(kind, base),
         title: title.slice(0, 160),
+        category: category.slice(0, 80),
         amount,
-        category,
       });
-    } else if (
-      /^(?:buy|grocery|habit|workout|work|event|task|note|meal|vision|care|supplement|remind|schedule|add|plan)\b/i.test(
-        clean,
-      ) ||
-      segments.length > 1 ||
-      /\b(today|tomorrow|at \d|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(
-        clean,
-      )
-    ) {
-      const parsed = parseLine(
-        clean.replace(/^(?:remind me to|schedule|add)\s+/i, ""),
-        activeDay,
-      );
-      rows.push({
-        ...newDraft(parsed.kind, activeDay),
-        ...parsed,
-        day: activeDay,
-      });
+      continue;
     }
-  }
-  if (rows.length)
-    return {
-      message: "I prepared these entries. Review each field before saving.",
-      rows: rows.slice(0, 12),
-    };
-  if (summary) {
-    const category = summary.categories.find((c) =>
-      message.toLowerCase().includes(c.name.toLowerCase()),
+    return noRows(
+      "Try “spent $42 at Costco”, “add a travel category”, “budget $600 for groceries”, “add milk to groceries”, or “remind me to call tomorrow”.",
     );
-    if (category)
-      return {
-        message:
-          category.name +
-          " has " +
-          formatMoney(category.remaining) +
-          " remaining (" +
-          formatMoney(category.spent) +
-          " spent of " +
-          formatMoney(category.planned) +
-          " planned).",
-        rows: [],
-      };
-    if (
-      /budget|spend|spent|remain|left|income|balance|summary|save/i.test(
-        message,
-      )
-    )
-      return {
-        message:
-          summary.month +
-          ": " +
-          formatMoney(summary.spent) +
-          " recorded spending, " +
-          formatMoney(summary.income) +
-          " income, and " +
-          formatMoney(summary.remaining) +
-          " remaining in the plan.",
-        rows: [],
-      };
   }
-  return {
-    message:
-      "Try “spent $42 at Costco”, “received $500 from payroll”, “budget $600 for groceries”, or “buy milk”. You can also use Quick Add.",
-    rows: [],
-  };
-}
-
-export function budgetQuestionDay(message: string, day: string) {
-  const d = dateOf(day);
-  if (/\blast month\b/i.test(message)) {
-    d.setDate(1);
-    d.setMonth(d.getMonth() - 1);
-  } else if (/\bnext month\b/i.test(message)) {
-    d.setDate(1);
-    d.setMonth(d.getMonth() + 1);
-  } else return day;
-  return (
-    d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01"
-  );
+  if (rows.length > 12)
+    return noRows("Please add at most 12 entries at a time.");
+  return rows.length
+    ? {
+        message: "I prepared these entries. Review each field before saving.",
+        rows,
+      }
+    : noRows("What would you like to add?");
 }

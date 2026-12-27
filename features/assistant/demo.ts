@@ -47,7 +47,7 @@ export function saveDemoAssistant(batch: string, rows: Draft[]) {
         month.categories.push(category);
       }
       if (row.kind === "Budget") category.plannedAmount = row.amount;
-      else
+      else if (row.kind === "Expense")
         category.purchases.push({
           id: crypto.randomUUID(),
           description: row.title,
