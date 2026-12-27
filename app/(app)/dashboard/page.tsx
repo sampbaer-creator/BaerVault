@@ -1,3 +1,4 @@
+import { readSchedule } from "@/features/planner/schedule-actions";
 import { auth } from "@clerk/nextjs/server";
 import { readPlanner } from "@/features/planner/actions";
 import { Planner } from "@/features/planner/Planner";
@@ -14,10 +15,17 @@ export default async function DashboardPage() {
     getUpcomingPayments(year, month).catch(() => null),
   ]);
   const workspace = orgId + ":" + userId;
+  const start = year + "-" + String(month).padStart(2, "0") + "-01";
+  const commitments = await readSchedule(
+    workspace,
+    start,
+    start.slice(0, -2) + String(new Date(year, month, 0).getDate()),
+  ).catch(() => null);
   return (
     <Planner
       key={workspace}
       workspace={workspace}
+      commitments={commitments}
       initial={items}
       budget={budget}
       upcoming={upcoming}

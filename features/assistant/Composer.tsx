@@ -23,11 +23,12 @@ import {
 import { dateKey, demoDay } from "@/features/planner/model";
 import { parseExplicitMonthSelection } from "@/lib/helpers/monthSelection";
 import { assistantContext, askAssistant, confirmAssistant } from "./actions";
+import { assistantV2 } from "./v2";
+import { getDemoItems } from "@/features/planner/demoSession";
 import { saveDemoAssistant, demoSummary } from "./demo";
 import {
   newDraft,
   draftSchema,
-  localReply,
   budgetQuestionDay,
   effectiveMessage,
   formatMoney,
@@ -234,7 +235,7 @@ export function Composer({
         ? {
             ok: true as const,
             source: "local" as const,
-            reply: localReply(
+            reply: assistantV2(
               clean,
               today,
               shareBudget
@@ -243,6 +244,7 @@ export function Composer({
                   )
                 : null,
               history,
+              getDemoItems(),
             ),
           }
         : await askAssistant(workspace, {
@@ -478,7 +480,9 @@ export function Composer({
                       <button
                         type="button"
                         className="bv-draft-summary-button"
-                        onClick={() => setEditingIndex(i)}
+                        onClick={() => {
+                          if (!r.operation) setEditingIndex(i);
+                        }}
                         aria-label={"Edit entry " + (i + 1)}
                       >
                         <div>
@@ -488,7 +492,8 @@ export function Composer({
                               : r.title || "Untitled entry"}
                           </strong>
                           <small>
-                            {r.kind} · {r.day}
+                            {r.operation ? r.operation.toUpperCase() : r.kind} ·{" "}
+                            {r.day}
                             {r.category ? " · " + r.category : ""}
                           </small>
                           <small>
@@ -502,7 +507,9 @@ export function Composer({
                           {finance && r.kind !== "Category" && (
                             <strong>{formatMoney(r.amount)}</strong>
                           )}
-                          <small>Edit</small>
+                          <small>
+                            {r.operation ? "Existing entry" : "Edit"}
+                          </small>
                         </div>
                       </button>
                       <button

@@ -48,9 +48,11 @@ export function DayMoney({
           className="bv-money-row"
           href={
             base +
-            "/transactions" +
+            (r.id.startsWith("schedule:") ? "/money" : "/transactions") +
             queries(r.date) +
-            (r.type === "estimate" ? "&tab=recurring" : "")
+            (r.type === "estimate" && !r.id.startsWith("schedule:")
+              ? "&tab=recurring"
+              : "")
           }
         >
           <span>
@@ -60,7 +62,7 @@ export function DayMoney({
             </small>
           </span>
           <strong data-flow={r.type}>
-            {r.type === "income" ? "+" : ""}
+            {r.type === "income" || r.type === "expected" ? "+" : ""}
             {currency.format(r.amount)}
           </strong>
         </Link>

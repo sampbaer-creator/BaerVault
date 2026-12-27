@@ -21,6 +21,8 @@ import {
 } from "@/lib/helpers/monthSelection";
 import type { UpcomingPayment } from "@/lib/helpers/recurring";
 import { calendarCash, cashPeriod } from "./cash";
+import { Schedule, useDemoSchedule } from "./Schedule";
+import type { Commitment } from "./schedule-model";
 import { dateOf, shift } from "./model";
 
 type Line = {
@@ -40,14 +42,20 @@ export function Money({
   upcoming,
   base = "",
   today,
+  commitments = null,
+  workspace = "",
 }: {
   budget: BudgetMonth;
   period: MonthSelection;
   upcoming: UpcomingPayment[] | null;
   base?: string;
   today: string;
+  commitments?: Commitment[] | null;
+  workspace?: string;
 }) {
   const money = useCurrencyFormatter();
+  const demoItems = useDemoSchedule();
+  const scheduled = base ? demoItems : commitments;
   const [weekly, week] = useState(false);
   const start =
     String(period.year) + "-" + String(period.month).padStart(2, "0") + "-01";
@@ -75,7 +83,16 @@ export function Money({
     due,
     received,
     left,
-  } = cashPeriod(calendarCash(budget, upcoming, today), from, until, today);
+    receivedActual,
+    expectedIncome,
+    nextPayday,
+    billsBeforePayday,
+  } = cashPeriod(
+    calendarCash(budget, upcoming, today, scheduled ?? []),
+    from,
+    until,
+    today,
+  );
   const denom = Math.max(received, spent + due, 1);
   function column(title: string, rows: Line[], url: string, add?: string) {
     return (
@@ -203,6 +220,44 @@ export function Money({
           </div>
         </div>
       </section>
+      <section className="bv-card">
+        <div className="bv-section">
+          <h2>Cash flow & payday</h2>
+        </div>
+        <div className="bv-money-grid">
+          <div>
+            <p className="bv-caption">Recorded income to date</p>
+            <div className="bv-stat">{money.format(receivedActual)}</div>
+            <p className="bv-caption">
+              Expected income: {money.format(expectedIncome)}
+            </p>
+          </div>
+          <div>
+            <p className="bv-caption">Next payday in this schedule</p>
+            <div className="bv-stat">
+              {nextPayday ? short(nextPayday.date) : "Not scheduled"}
+            </div>
+            <p className="bv-caption">
+              {billsBeforePayday === null
+                ? "Schedule income for a forecast."
+                : money.format(billsBeforePayday) +
+                  " in upcoming bills before payday"}
+            </p>
+          </div>
+        </div>
+        <p className="bv-caption">
+          Forecast from your ledger and schedule, not an actual bank balance.
+        </p>
+      </section>
+      <Schedule
+        items={scheduled}
+        workspace={workspace}
+        today={today}
+        start={start}
+        end={end}
+        demo={!!base}
+        onChange={() => {}}
+      />
       <div className="bv-columns">
         {column("Spending", expenses, tx, plan + "&add=purchase")}
         {column("Upcoming", bills, tx + "&tab=recurring")}
