@@ -25,11 +25,13 @@ import {
 import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
 import { WeekCalendar, RoutineWeek } from "./Week";
 import { DayMoney } from "./DayMoney";
+import { useDemoSchedule } from "./Schedule";
+import type { Commitment } from "./schedule-model";
 import { calendarCash } from "./cash";
 import type { UpcomingPayment } from "@/lib/helpers/recurring";
 import type { MonthSelection } from "@/lib/helpers/monthSelection";
 import { getDemoItems, storeDemoItems } from "./demoSession";
-import { changePlanner, readPlanner } from "./actions";
+import { changePlanner, readPlanner, addBatch } from "./actions";
 import { Focus, Horizon } from "./Focus";
 import { Editor } from "./Editor";
 import { areas, plannerHref } from "./Frame";
@@ -74,23 +76,28 @@ export function Planner({
   budget,
   upcoming,
   period,
+  commitments = null,
 }: {
   workspace: string;
   initial: Entry[] | null;
   budget: BudgetMonth | null;
   upcoming: UpcomingPayment[] | null;
   period: MonthSelection;
+  commitments?: Commitment[] | null;
 }) {
   const demo = workspace === "demo";
+  const demoSchedule = useDemoSchedule();
   const params = useSearchParams();
   const requested = params.get("view") || "Today";
   const view =
     areas.some((a) => a.views.includes(requested)) || requested === "Search"
       ? requested
       : "Today";
-  const [items, setItems] = useState<Entry[]>(() =>
+  const [allItems, setItems] = useState<Entry[]>(() =>
     demo ? getDemoItems() : (initial ?? []),
   );
+  const items = allItems.filter((i) => !i.metadata?.archived);
+  const archived = allItems.filter((i) => i.metadata?.archived);
   const [today, setToday] = useState(demo ? demoDay : "");
   const [calendarMode, setCalendarMode] = useState("Week");
   const [selected, select] = useState("");
@@ -102,9 +109,16 @@ export function Planner({
   const [search, find] = useState("");
   const [filter, setFilter] = useState("All");
   const [notice, tell] = useState("");
+  const [showArchive, setShowArchive] = useState(false);
+  const [taskScope, setTaskScope] = useState("Today");
+  const [undoItem, setUndoItem] = useState<Entry | null>(null);
+  const [online, setOnline] = useState(true);
   useEffect(() => {
     if (!notice) return;
-    const timeout = setTimeout(() => tell(""), 3000);
+    const timeout = setTimeout(() => {
+      tell("");
+      setUndoItem(null);
+    }, 6000);
     return () => clearTimeout(timeout);
   }, [notice]);
   const currency = useCurrencyFormatter();
@@ -127,8 +141,23 @@ export function Planner({
   const dayItems = items
     .filter((i) => scheduled(i) && occurs(i, day))
     .sort((a, b) => (a.clock || "99").localeCompare(b.clock || "99"));
+  const overdue = items.filter(
+    (i) =>
+      ["Task", "Work"].includes(i.kind) &&
+      i.cadence === "Once" &&
+      i.day < day &&
+      !i.checks.includes(i.day),
+  );
+  const taskRows = items.filter((i) => ["Task", "Work"].includes(i.kind));
   const habits = dayItems.filter((i) => i.kind === "Habit");
-  const cash = budget ? calendarCash(budget, upcoming, today) : [];
+  const cash = budget
+    ? calendarCash(
+        budget,
+        upcoming,
+        today,
+        (demo ? demoSchedule : commitments) ?? [],
+      )
+    : [];
   const moneyDates = new Set(cash.map((r) => r.date));
   const cashMonth = period.year + "-" + String(period.month).padStart(2, "0");
   const dailyMoney =
@@ -165,26 +194,48 @@ export function Planner({
   const planned = budget ? totalPlanned(budget) : 0;
   const spent = budget ? totalSpending(budget) : 0;
   const done = (i: Entry) =>
-    i.checks.includes(i.kind === "Grocery" ? i.day : day);
+    i.checks.includes(
+      i.kind === "Grocery" || i.cadence === "Once" ? i.day : day,
+    );
   const finished = dayItems.filter(done).length;
-  const list = isSearch
-    ? items.filter((i) =>
-        [i.title, i.detail, i.kind]
-          .join(" ")
-          .toLowerCase()
-          .includes(search.trim().toLowerCase()),
-      )
-    : shopping
-      ? groceries
-      : notes
-        ? items.filter((i) => i.kind === kind).reverse()
-        : isDay
-          ? dayItems.filter((i) => i.kind !== "Habit")
-          : view === "Calendar"
-            ? dayItems
-            : view === "Tasks"
-              ? dayItems.filter((i) => i.kind === "Task" || i.kind === "Work")
-              : dayItems.filter((i) => i.kind === kind);
+  const list =
+    showArchive && isSearch
+      ? archived
+      : isSearch
+        ? items.filter((i) =>
+            [i.title, i.detail, i.kind]
+              .join(" ")
+              .toLowerCase()
+              .includes(search.trim().toLowerCase()),
+          )
+        : shopping
+          ? groceries
+          : notes
+            ? items
+                .filter((i) => i.kind === kind)
+                .reverse()
+                .sort(
+                  (a, b) =>
+                    Number(!!b.metadata?.pinned) - Number(!!a.metadata?.pinned),
+                )
+            : isDay
+              ? dayItems.filter((i) => i.kind !== "Habit")
+              : view === "Calendar"
+                ? dayItems
+                : view === "Tasks"
+                  ? taskScope === "All"
+                    ? taskRows
+                    : taskScope === "Upcoming"
+                      ? taskRows.filter((i) => i.day > day)
+                      : taskScope === "Overdue"
+                        ? overdue
+                        : [
+                            ...overdue,
+                            ...dayItems.filter(
+                              (i) => i.kind === "Task" || i.kind === "Work",
+                            ),
+                          ]
+                  : dayItems.filter((i) => i.kind === kind);
   useEffect(() => {
     if (demo) return;
     const update = () => setToday(dateKey(new Date()));
@@ -208,14 +259,88 @@ export function Planner({
       }
     };
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    const heartbeat = window.setInterval(() => {
+      if (!demo && document.visibilityState === "visible" && navigator.onLine)
+        void refresh();
+    }, 30000);
     window.addEventListener("baervault:assistant-saved", refresh);
     return () => {
       current = false;
+      window.clearInterval(heartbeat);
+      window.removeEventListener("online", refresh);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("baervault:assistant-saved", refresh);
     };
   }, [demo, initial, busy, draft, workspace]);
 
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    const timer = setTimeout(update, 0);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  const notified = useRef(new Set<string>());
+  useEffect(() => {
+    if (demo) return;
+    const check = () => {
+      const now = new Date(),
+        key = dateKey(now),
+        clock = now.toTimeString().slice(0, 5);
+      const due = allItems.filter(
+        (i) =>
+          i.metadata?.reminder &&
+          i.clock &&
+          occurs(i, key) &&
+          !i.checks.includes(key) &&
+          i.clock <= clock &&
+          !notified.current.has(i.id + key),
+      );
+      if (due.length) {
+        due.forEach((i) => notified.current.add(i.id + key));
+        tell(
+          "Reminder: " +
+            due
+              .map((i) => i.title)
+              .slice(0, 4)
+              .join(", "),
+        );
+      }
+    };
+    const timer = setInterval(check, 30000),
+      first = setTimeout(check, 0);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(first);
+    };
+  }, [allItems, demo]);
+  function exportPlanner() {
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            entries: allItems,
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "baervault-planner.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   function open(item: Entry) {
     fail("");
     tell("");
@@ -223,13 +348,16 @@ export function Planner({
   }
   async function save(item: Entry, remove = false) {
     if (busy) return false;
-    const before = items;
-    const next = { ...item, version: item.version + 1 };
-    const updated = remove
-      ? items.filter((i) => i.id !== item.id)
-      : !item.version
-        ? [...items, next]
-        : items.map((i) => (i.id === item.id ? next : i));
+    setUndoItem(null);
+    const before = allItems;
+    const next = {
+      ...item,
+      version: item.version + 1,
+      metadata: remove ? { ...item.metadata, archived: true } : item.metadata,
+    };
+    const updated = !item.version
+      ? [...allItems, next]
+      : allItems.map((i) => (i.id === item.id ? next : i));
     revision.current++;
     setBusy(true);
     fail("");
@@ -239,8 +367,10 @@ export function Planner({
       if (demo) storeDemoItems(updated);
       else if (!(await changePlanner(item, remove, workspace))) throw Error();
       edit(null);
-      if (remove) tell("Removed " + item.title);
-      else if (draft) tell("Saved " + item.title);
+      if (remove) {
+        setUndoItem(next);
+        tell("Archived " + item.title);
+      } else if (draft) tell("Saved " + item.title);
       return true;
     } catch {
       setItems(before);
@@ -255,6 +385,47 @@ export function Planner({
   async function ingredient(name: string) {
     const i = blank("Grocery", day);
     if (await save({ ...i, title: name })) tell(name + " added to groceries");
+  }
+  async function addWeekGroceries() {
+    const existing = new Set(
+      groceries
+        .filter((i) => !done(i))
+        .map((i) => i.title.trim().toLowerCase()),
+    );
+    const unique = new Map<string, string>();
+    for (const meal of items.filter(
+      (i) => i.kind === "Meal" && week.some((d) => occurs(i, d)),
+    ))
+      for (const raw of meal.detail.split(/[,\n]/)) {
+        const name = raw.trim();
+        const key = name.toLowerCase();
+        if (
+          name &&
+          name.length <= 160 &&
+          !existing.has(key) &&
+          !unique.has(key)
+        )
+          unique.set(key, name);
+      }
+    const entries = [...unique.values()]
+      .slice(0, 12)
+      .map((title) => ({ ...blank("Grocery", day), title }));
+    if (!entries.length) {
+      tell("All ingredients are already on your list");
+      return;
+    }
+    setBusy(true);
+    try {
+      if (!demo && !(await addBatch(entries, workspace))) throw Error();
+      const next = [...allItems, ...entries.map((i) => ({ ...i, version: 1 }))];
+      setItems(next);
+      if (demo) storeDemoItems(next);
+      tell(entries.length + " ingredients added");
+    } catch {
+      fail("Could not add the ingredients. Please retry.");
+    } finally {
+      setBusy(false);
+    }
   }
   if (!today)
     return (
@@ -284,7 +455,14 @@ export function Planner({
             className="bv-check"
             aria-label={(complete ? "Reopen " : "Complete ") + i.title}
             aria-pressed={complete}
-            onClick={() => save(toggle(i, i.kind === "Grocery" ? i.day : day))}
+            onClick={() =>
+              save(
+                toggle(
+                  i,
+                  i.kind === "Grocery" || i.cadence === "Once" ? i.day : day,
+                ),
+              )
+            }
             disabled={busy}
           >
             <span>{complete && <IconCheck size={15} stroke={3} />}</span>
@@ -292,6 +470,23 @@ export function Planner({
         )}
         <button className="bv-entry" onClick={() => open(i)}>
           <span>{i.title}</span>
+          {i.metadata?.priority === "High" && (
+            <small className="bv-priority">High priority</small>
+          )}
+          {i.metadata?.quantity && <small>{i.metadata.quantity}</small>}
+          {i.metadata?.target && <small>{i.metadata.target}</small>}
+          {i.metadata?.checklist?.length ? (
+            <small>
+              {i.metadata.checklist.filter((t) => t.done).length}/
+              {i.metadata.checklist.length} steps
+            </small>
+          ) : null}
+          {i.cadence === "Once" &&
+            i.day < day &&
+            !complete &&
+            ["Task", "Work"].includes(i.kind) && (
+              <small className="bv-priority">Overdue · {i.day}</small>
+            )}
           {isSearch ? (
             <small>
               {i.kind} · {i.day}
@@ -307,6 +502,17 @@ export function Planner({
         </button>
         {!compact && !shopping && <span className="bv-kind">{i.kind}</span>}
         {shopping && <IconChevronRight aria-hidden size={17} />}
+        {i.metadata?.archived && (
+          <button
+            className="bv-add"
+            disabled={busy}
+            onClick={() =>
+              void save({ ...i, metadata: { ...i.metadata, archived: false } })
+            }
+          >
+            Restore
+          </button>
+        )}
       </div>
     );
   }
@@ -355,6 +561,31 @@ export function Planner({
           </span>
         )}
       </div>
+      {view === "Tasks" && (
+        <div className="bv-switch bv-task-scopes">
+          {["Today", "Overdue", "Upcoming", "All"].map((scope) => (
+            <button
+              key={scope}
+              aria-pressed={taskScope === scope}
+              onClick={() => setTaskScope(scope)}
+            >
+              {scope}
+            </button>
+          ))}
+        </div>
+      )}
+      {isSearch && (
+        <div className="bv-flex bv-data-actions">
+          <button className="bv-add" onClick={() => setShowArchive((v) => !v)}>
+            {showArchive
+              ? "Active entries"
+              : "Archive (" + archived.length + ")"}
+          </button>
+          <button className="bv-add" onClick={exportPlanner}>
+            Export planner
+          </button>
+        </div>
+      )}
       {isSearch && (
         <input
           className="bv-search"
@@ -366,6 +597,14 @@ export function Planner({
         />
       )}
       {list
+        .filter(
+          (i) =>
+            !isSearch ||
+            [i.title, i.detail, i.kind]
+              .join(" ")
+              .toLowerCase()
+              .includes(search.toLowerCase()),
+        )
         .filter(
           (i) =>
             !(view === "Tasks" || shopping) ||
@@ -551,10 +790,36 @@ export function Planner({
         )}
       </div>
       {error && !draft && <p role="alert">{error}</p>}
+      {!online && !demo && (
+        <div className="bv-notice" role="status">
+          Offline · Changes need a connection. Your current planner remains
+          visible.
+        </div>
+      )}
       {notice && (
         <div className="bv-notice" role="status">
           {notice}
-          <button onClick={() => tell("")}>Dismiss</button>
+          {undoItem && (
+            <button
+              onClick={() => {
+                void save({
+                  ...undoItem,
+                  metadata: { ...undoItem.metadata, archived: false },
+                });
+                setUndoItem(null);
+              }}
+            >
+              Undo archive
+            </button>
+          )}
+          <button
+            onClick={() => {
+              tell("");
+              setUndoItem(null);
+            }}
+          >
+            Dismiss
+          </button>
         </div>
       )}
       {!mode && (
@@ -601,7 +866,10 @@ export function Planner({
                   <Horizon progress={(index % 3) * 0.35} />
                 </div>
               )}
-              <h2>{i.title}</h2>
+              <h2>
+                {i.metadata?.pinned ? "📌 " : ""}
+                {i.title}
+              </h2>
               <p>{i.detail}</p>
               <small>
                 {pretty(i.day, {
@@ -638,7 +906,7 @@ export function Planner({
                 <div className="bv-period">
                   <h2>{pretty(day, { month: "long", year: "numeric" })}</h2>
                   <div className="bv-switch">
-                    {["Week", "Month"].map((mode) => (
+                    {["Week", "Month", "Agenda"].map((mode) => (
                       <button
                         key={mode}
                         aria-pressed={calendarMode === mode}
@@ -658,6 +926,41 @@ export function Planner({
                     select={select}
                     open={open}
                   />
+                ) : calendarMode === "Agenda" ? (
+                  <div>
+                    {week.map((d) => (
+                      <div className="bv-meal-day" key={d}>
+                        <strong>
+                          {pretty(d, {
+                            weekday: "long",
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </strong>
+                        <div>
+                          {items
+                            .filter((i) => scheduled(i) && occurs(i, d))
+                            .map((i) => (
+                              <button
+                                key={i.id}
+                                onClick={() => {
+                                  select(d);
+                                  open(i);
+                                }}
+                              >
+                                {timeLabel(i.clock)} · {i.title}
+                              </button>
+                            ))}
+                          <button
+                            className="bv-add"
+                            onClick={() => open(blank("Event", d))}
+                          >
+                            + Event
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 ) : (
                   <div className="bv-calendar">
                     <div className="bv-section">
@@ -710,6 +1013,49 @@ export function Planner({
               focus
             ) : (
               schedule
+            )}
+            {isDay && overdue.length > 0 && (
+              <section className="bv-card">
+                <div className="bv-section">
+                  <h2>Overdue</h2>
+                  <span>{overdue.length}</span>
+                </div>
+                {overdue.map((i) => row(i))}
+              </section>
+            )}
+            {view === "Meals" && (
+              <section className="bv-card">
+                <div className="bv-section">
+                  <h2>Weekly meal plan</h2>
+                  <button
+                    className="bv-add"
+                    disabled={busy}
+                    onClick={() => void addWeekGroceries()}
+                  >
+                    Add ingredients to groceries
+                  </button>
+                </div>
+                {week.map((d) => (
+                  <div className="bv-meal-day" key={d}>
+                    <strong>{pretty(d, { weekday: "long" })}</strong>
+                    <div>
+                      {items
+                        .filter((i) => i.kind === "Meal" && occurs(i, d))
+                        .map((i) => (
+                          <button key={i.id} onClick={() => open(i)}>
+                            {i.metadata?.mealSlot || "Meal"} · {i.title}
+                          </button>
+                        ))}
+                      <button
+                        className="bv-add"
+                        onClick={() => open(blank("Meal", d))}
+                      >
+                        + Meal
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </section>
             )}
             {isDay && dailyMoney}
             {isDay && (
@@ -802,6 +1148,7 @@ export function Planner({
       </footer>
       {draft && (
         <Editor
+          occurrence={day}
           entry={draft}
           busy={busy}
           close={() => !busy && edit(null)}

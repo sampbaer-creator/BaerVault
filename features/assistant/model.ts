@@ -35,8 +35,20 @@ const fields = z.object({
   detail: z.string().max(8000),
   clock: z.string().regex(/^$|^([01]\d|2[0-3]):[0-5]\d$/),
   cadence: z.enum(cadences),
+  operation: z.enum(["move", "complete", "archive", "restore"]).optional(),
+  targetId: z.string().uuid().optional(),
+  targetVersion: z.number().int().positive().optional(),
 });
 export const draftSchema = fields.superRefine((v, ctx) => {
+  if (
+    v.operation &&
+    (!v.targetId || !v.targetVersion || !types.some((t) => t === v.kind))
+  )
+    ctx.addIssue({
+      code: "custom",
+      message: "Select an existing planner entry",
+      path: ["targetId"],
+    });
   if (!validDate(v.day))
     ctx.addIssue({
       code: "custom",

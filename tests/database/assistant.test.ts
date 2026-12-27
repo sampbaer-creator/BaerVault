@@ -129,6 +129,59 @@ test("assistant confirmation is atomic, idempotent, uses the ledger and respects
       (await summary())?.categories.find((c) => c.name === "Travel")?.planned,
       0,
     );
+    const target = (
+      await db.query<{ id: string; version: number }>(
+        "select id,version from planner_items where kind='Note'",
+      )
+    ).rows[0];
+    const archive = {
+      ...note,
+      operation: "archive" as const,
+      targetId: target.id,
+      targetVersion: target.version,
+    };
+    await commit([archive]);
+    assert.equal(
+      (
+        await db.query<{ archived: boolean }>(
+          "select (metadata->>'archived')::boolean as archived from planner_items where id=$1",
+          [target.id],
+        )
+      ).rows[0].archived,
+      true,
+    );
+    await assert.rejects(commit([archive]));
+    await jwt("b", "org_a");
+    await assert.rejects(
+      commit([
+        { ...archive, operation: "restore", targetVersion: target.version + 1 },
+      ]),
+    );
+    await jwt("a", "org_a");
+    await commit([
+      { ...archive, operation: "restore", targetVersion: target.version + 1 },
+    ]);
+    const scheduleId = crypto.randomUUID();
+    await db.query(
+      "insert into finance_commitments(id,household_id,direction,title,amount,due_date,category) select $1,id,'expense','Electric',80,'2026-12-28','Utilities' from households where clerk_org_id='org_a'",
+      [scheduleId],
+    );
+    await jwt("a", "org_b");
+    await assert.rejects(
+      db.query("select settle_finance_commitment($1,'2026-12-28',false)", [
+        scheduleId,
+      ]),
+    );
+    await jwt("a", "org_a");
+    await db.query("select settle_finance_commitment($1,'2026-12-28',false)", [
+      scheduleId,
+    ]);
+    await db.query("select settle_finance_commitment($1,'2026-12-28',false)", [
+      scheduleId,
+    ]);
+    assert.equal(await count("budget_entries"), 2);
+    assert.equal((await summary())?.spent, 122.32);
+    await db.query("delete from budget_entries where description='Electric'");
     await jwt("b", "org_a");
     assert.equal(await count("planner_items"), 1);
     assert.equal(await count("assistant_receipts"), 0);

@@ -1,15 +1,17 @@
 "use client";
 import { Modal } from "@mantine/core";
 import { useState } from "react";
-import { type Entry, types } from "./model";
+import { type Entry, type PlannerMeta, types } from "./model";
 export function Editor({
   entry,
+  occurrence,
   close,
   save,
   busy,
   error,
 }: {
   entry: Entry;
+  occurrence: string;
   close: () => void;
   save: (e: Entry, remove?: boolean) => void;
   busy: boolean;
@@ -17,6 +19,12 @@ export function Editor({
 }) {
   const [item, set] = useState(entry);
   const [confirm, ask] = useState(false);
+  const meta = item.metadata ?? {};
+  const patchMeta = (patch: Partial<PlannerMeta>) =>
+    set((current) => ({
+      ...current,
+      metadata: { ...current.metadata, ...patch },
+    }));
   const simple = ["Note", "Vision", "Grocery"].includes(item.kind);
   const shared = item.kind === "Meal" || item.kind === "Grocery";
   return (
@@ -89,6 +97,16 @@ export function Editor({
                 />
               </label>
             </div>
+            {item.clock && (
+              <label className="bv-inline-check">
+                <input
+                  type="checkbox"
+                  checked={!!meta.reminder}
+                  onChange={(e) => patchMeta({ reminder: e.target.checked })}
+                />{" "}
+                Remind me while the planner is open
+              </label>
+            )}
             <label>
               Repeat
               <select
@@ -104,6 +122,170 @@ export function Editor({
             </label>
           </>
         )}
+        {["Task", "Work"].includes(item.kind) && (
+          <label>
+            Priority
+            <select
+              value={meta.priority ?? "Normal"}
+              onChange={(e) =>
+                patchMeta({
+                  priority: e.target.value as PlannerMeta["priority"],
+                })
+              }
+            >
+              <option>Low</option>
+              <option>Normal</option>
+              <option>High</option>
+            </select>
+          </label>
+        )}
+        {item.kind === "Event" && (
+          <label>
+            End time
+            <input
+              type="time"
+              value={meta.endTime ?? ""}
+              onChange={(e) => patchMeta({ endTime: e.target.value })}
+            />
+          </label>
+        )}
+        {!simple && item.cadence !== "Once" && (
+          <label>
+            Repeat until (optional)
+            <input
+              type="date"
+              min={item.day}
+              value={meta.repeatUntil ?? ""}
+              onChange={(e) =>
+                patchMeta({ repeatUntil: e.target.value || undefined })
+              }
+            />
+          </label>
+        )}
+        {["Habit", "Care", "Supplement", "Workout"].includes(item.kind) && (
+          <label>
+            {item.kind === "Workout"
+              ? "Session goal"
+              : item.kind === "Supplement"
+                ? "Quantity / schedule"
+                : "Target / routine"}
+            <input
+              maxLength={80}
+              value={meta.target ?? ""}
+              onChange={(e) => patchMeta({ target: e.target.value })}
+              placeholder={
+                item.kind === "Workout"
+                  ? "30 minutes, 3 sets"
+                  : "Optional target"
+              }
+            />
+          </label>
+        )}
+        {["Grocery", "Meal"].includes(item.kind) && (
+          <label>
+            {item.kind === "Meal" ? "Servings" : "Quantity / unit"}
+            <input
+              value={meta.quantity ?? ""}
+              maxLength={80}
+              onChange={(e) => patchMeta({ quantity: e.target.value })}
+            />
+          </label>
+        )}
+        {item.kind === "Meal" && (
+          <label>
+            Meal slot
+            <select
+              value={meta.mealSlot ?? "Dinner"}
+              onChange={(e) =>
+                patchMeta({
+                  mealSlot: e.target.value as PlannerMeta["mealSlot"],
+                })
+              }
+            >
+              {["Breakfast", "Lunch", "Dinner", "Snack"].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {["Note", "Vision"].includes(item.kind) && (
+          <>
+            <label>
+              Label
+              <input
+                maxLength={80}
+                value={meta.label ?? ""}
+                onChange={(e) => patchMeta({ label: e.target.value })}
+              />
+            </label>
+            <label className="bv-inline-check">
+              <input
+                type="checkbox"
+                checked={!!meta.pinned}
+                onChange={(e) => patchMeta({ pinned: e.target.checked })}
+              />{" "}
+              Pin to top
+            </label>
+          </>
+        )}
+        {["Task", "Work", "Note", "Care", "Workout"].includes(item.kind) && (
+          <div className="bv-checklist">
+            <strong>Checklist</strong>
+            {(meta.checklist ?? []).map((step, n) => (
+              <div className="bv-flex" key={n}>
+                <input
+                  type="checkbox"
+                  aria-label={"Complete step " + (n + 1)}
+                  checked={step.done}
+                  onChange={(e) =>
+                    patchMeta({
+                      checklist: meta.checklist!.map((x, i) =>
+                        i === n ? { ...x, done: e.target.checked } : x,
+                      ),
+                    })
+                  }
+                />
+                <input
+                  aria-label={"Step " + (n + 1)}
+                  value={step.title}
+                  maxLength={160}
+                  onChange={(e) =>
+                    patchMeta({
+                      checklist: meta.checklist!.map((x, i) =>
+                        i === n ? { ...x, title: e.target.value } : x,
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    patchMeta({
+                      checklist: meta.checklist!.filter((_, i) => i !== n),
+                    })
+                  }
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="bv-add"
+              disabled={(meta.checklist?.length ?? 0) >= 40}
+              onClick={() =>
+                patchMeta({
+                  checklist: [
+                    ...(meta.checklist ?? []),
+                    { title: "", done: false },
+                  ],
+                })
+              }
+            >
+              + Step
+            </button>
+          </div>
+        )}
         <label>
           {item.kind === "Meal"
             ? "Ingredients, separated by commas"
@@ -118,7 +300,33 @@ export function Editor({
           />
         </label>
         {entry.version > 0 && entry.cadence !== "Once" && (
-          <p>Edits and deletion apply to the entire series.</p>
+          <div>
+            <p>
+              Edits apply to the entire series. Skip only the selected date if
+              needed.
+            </p>
+            <button
+              type="button"
+              className="bv-add"
+              disabled={busy}
+              onClick={() =>
+                save({
+                  ...entry,
+                  metadata: {
+                    ...entry.metadata,
+                    skips: [
+                      ...new Set([
+                        ...(entry.metadata?.skips ?? []),
+                        occurrence,
+                      ]),
+                    ],
+                  },
+                })
+              }
+            >
+              Skip {occurrence}
+            </button>
+          </div>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="bv-flex">
@@ -129,7 +337,7 @@ export function Editor({
               className="bv-delete"
               onClick={() => (confirm ? save(entry, true) : ask(true))}
             >
-              {confirm ? "Confirm delete" : "Delete"}
+              {confirm ? "Confirm archive" : "Archive"}
             </button>
           )}
           <button

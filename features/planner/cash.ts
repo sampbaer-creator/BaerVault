@@ -1,4 +1,5 @@
 import type { BudgetMonth } from "@/lib/demo/finance";
+import type { Commitment } from "./schedule-model";
 import type { UpcomingPayment } from "@/lib/helpers/recurring";
 
 export type CashRow = {
@@ -7,7 +8,7 @@ export type CashRow = {
   date: string;
   amount: number;
   label: string;
-  type: "expense" | "estimate" | "income";
+  type: "expense" | "estimate" | "income" | "expected";
 };
 
 // Scheduled purchases already live in the ledger. Only inferred bills can
@@ -16,6 +17,7 @@ export function calendarCash(
   budget: BudgetMonth,
   upcoming: UpcomingPayment[] | null,
   today: string,
+  commitments: Commitment[] = [],
 ): CashRow[] {
   const expenses = budget.categories.flatMap((category) =>
     category.purchases.map((p) => ({
@@ -28,7 +30,19 @@ export function calendarCash(
     })),
   );
   const estimates = (upcoming ?? [])
-    .filter((p) => p.estimated && p.date >= today)
+    .filter(
+      (p) =>
+        p.estimated &&
+        p.date >= today &&
+        !commitments.some(
+          (c) =>
+            c.direction === "expense" &&
+            c.status === "pending" &&
+            c.title.trim().toLowerCase() === p.name.trim().toLowerCase() &&
+            Math.abs(Date.parse(c.due_date) - Date.parse(p.date)) <=
+              4 * 86400000,
+        ),
+    )
     .map((p) => ({
       id: "estimate:" + p.id,
       type: "estimate" as const,
@@ -45,7 +59,17 @@ export function calendarCash(
     amount: p.amount,
     label: p.date > today ? "Expected income" : "Income",
   }));
-  return [...expenses, ...income, ...estimates].sort((a, b) =>
+  const scheduled: CashRow[] = commitments
+    .filter((c) => c.status === "pending")
+    .map((c) => ({
+      id: "schedule:" + c.id,
+      name: c.title,
+      date: c.due_date,
+      amount: c.amount,
+      type: c.direction === "income" ? "expected" : "estimate",
+      label: c.direction === "income" ? "Expected income" : "Scheduled bill",
+    }));
+  return [...expenses, ...income, ...estimates, ...scheduled].sort((a, b) =>
     a.date.localeCompare(b.date),
   );
 }
@@ -63,13 +87,36 @@ export function cashPeriod(
   const bills = inside.filter(
     (r) => r.type === "estimate" || (r.type === "expense" && r.date > today),
   );
-  const income = inside.filter((r) => r.type === "income").reverse();
+  const income = inside
+    .filter((r) => r.type === "income" || r.type === "expected")
+    .reverse();
   const cents = (list: CashRow[]) =>
     list.reduce((sum, r) => sum + Math.round(r.amount * 100), 0);
   const spent = cents(spending),
     due = cents(bills),
     received = cents(income);
+  const receivedActual = cents(
+    income.filter((r) => r.type === "income" && r.date <= today),
+  );
+  const nextPayday = rows.find(
+    (r) => (r.type === "expected" || r.type === "income") && r.date > today,
+  );
+  const billsBeforePayday = nextPayday
+    ? cents(
+        rows.filter(
+          (r) =>
+            r.date >= today &&
+            r.date < nextPayday.date &&
+            (r.type === "estimate" || (r.type === "expense" && r.date > today)),
+        ),
+      )
+    : null;
   return {
+    receivedActual: receivedActual / 100,
+    expectedIncome: (received - receivedActual) / 100,
+    nextPayday,
+    billsBeforePayday:
+      billsBeforePayday === null ? null : billsBeforePayday / 100,
     spending,
     bills,
     income,

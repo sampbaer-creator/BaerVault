@@ -4,12 +4,13 @@ import { auth } from "@clerk/nextjs/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentHousehold } from "@/lib/data/households";
 import { refreshFinanceViews } from "@/lib/data/revalidate";
+import { readPlanner } from "@/features/planner/actions";
+import { assistantV2, assistantNeedsPlanner } from "./v2";
 import { revalidatePath } from "next/cache";
 
 import {
   confirmationSchema,
   messageSchema,
-  localReply,
   budgetQuestionDay,
   effectiveMessage,
   validDate,
@@ -68,13 +69,22 @@ export async function askAssistant(
     await assertWorkspace(workspace);
     const request = messageSchema.parse(input);
     const message = effectiveMessage(request.message, request.history);
-    const summary = request.shareBudget
-      ? await loadSummary(budgetQuestionDay(message, request.day))
-      : null;
+    const [summary, planner] = await Promise.all([
+      request.shareBudget
+        ? loadSummary(budgetQuestionDay(message, request.day)).catch(() => null)
+        : null,
+      assistantNeedsPlanner(message) ? readPlanner(workspace) : [],
+    ]);
     return {
       ok: true,
       source: "local",
-      reply: localReply(request.message, request.day, summary, request.history),
+      reply: assistantV2(
+        request.message,
+        request.day,
+        summary,
+        request.history,
+        planner,
+      ),
     };
   } catch {
     return {

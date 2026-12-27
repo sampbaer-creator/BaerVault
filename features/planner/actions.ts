@@ -12,7 +12,7 @@ export async function readPlanner(workspace?: string) {
   for (let start = 0; ; start += 500) {
     const { data, error } = await createServerSupabaseClient()
       .from("planner_items")
-      .select("id,title,detail,day,clock,kind,cadence,checks,version")
+      .select("id,title,detail,day,clock,kind,cadence,checks,version,metadata")
       .eq("org_id", orgId)
       .order("created_at")
       .order("id")
@@ -39,7 +39,12 @@ export async function changePlanner(
           .select("id")
           .single()
       : await (
-          remove ? db.delete() : db.update({ ...fields, version: version + 1 })
+          remove
+            ? db.update({
+                metadata: { ...input.metadata, archived: true },
+                version: version + 1,
+              })
+            : db.update({ ...fields, version: version + 1 })
         )
           .eq("org_id", orgId)
           .eq("id", id)

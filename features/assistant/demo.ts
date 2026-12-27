@@ -19,6 +19,27 @@ export function saveDemoAssistant(batch: string, rows: Draft[]) {
   const plans = [...getDemoItems()];
   for (const row of validated.rows) {
     const key = monthKey(row.day);
+    if (row.operation) {
+      const index = plans.findIndex(
+        (i) => i.id === row.targetId && i.version === row.targetVersion,
+      );
+      if (index < 0) return false;
+      const i = plans[index];
+      plans[index] = {
+        ...i,
+        version: i.version + 1,
+        day: row.operation === "move" ? row.day : i.day,
+        checks:
+          row.operation === "complete"
+            ? [...new Set([...i.checks, row.day])]
+            : i.checks,
+        metadata:
+          row.operation === "archive" || row.operation === "restore"
+            ? { ...i.metadata, archived: row.operation === "archive" }
+            : i.metadata,
+      };
+      continue;
+    }
     const entry = toPlanner(row, crypto.randomUUID());
     if (entry) {
       plans.push(entry);

@@ -79,7 +79,9 @@
   padding-bottom: 9px;
   --bv-chrome-bg: var(--app-background);
   background: var(--bv-chrome-bg);
-  box-shadow: 30vw 0 var(--bv-chrome-bg), -30vw 0 var(--bv-chrome-bg);
+  box-shadow:
+    30vw 0 var(--bv-chrome-bg),
+    -30vw 0 var(--bv-chrome-bg);
   border-bottom: 1px solid var(--app-border);
   margin-bottom: 24px;
 }
@@ -465,4 +467,100 @@
   .bv-global-actions {
     display: none;
   }
+}
+
+.bv-priority {
+  color: var(--vault-orange) !important;
+  font-weight: 650;
+}
+.bv-task-scopes {
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.bv-task-scopes button {
+  padding: 8px 12px;
+}
+.bv-meal-day {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(80px, 1fr) 3fr;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--app-border);
+  align-items: start;
+}
+.bv-meal-day > div {
+  display: grid;
+  gap: 6px;
+}
+.bv-meal-day button {
+  text-align: left;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--app-surface-raised);
+}
+.bv-edit .bv-inline-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.bv-inline-check input,
+.bv-checklist input[type="checkbox"] {
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0;
+}
+.bv-checklist {
+  display: grid;
+  gap: 8px;
+}
+.bv-checklist .bv-flex input:not([type="checkbox"]) {
+  min-width: 0;
+  flex: 1;
+}
+.bv-data-actions {
+  flex-wrap: wrap;
+}
+.bv-schedule-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  padding: 14px 0;
+}
+.bv-schedule-form label,
+.bv-schedule-confirm label {
+  display: grid;
+  gap: 6px;
+  color: var(--app-text-muted);
+  font-size: 13px;
+}
+.bv-schedule-form input,
+.bv-schedule-form select,
+.bv-schedule-confirm input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+.bv-schedule-form .bv-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bv-schedule-form .bv-check input {
+  width: 20px;
+}
+.bv-schedule-confirm {
+  padding: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.bv-schedule .bv-money-row {
+  flex-wrap: wrap;
+  gap: 10px;
 }

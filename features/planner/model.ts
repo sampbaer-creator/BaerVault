@@ -15,6 +15,27 @@ export const types = [
 ] as const;
 export const routines = ["Habit", "Care", "Supplement", "Workout"] as const;
 export type Kind = (typeof types)[number];
+export const plannerMetaSchema = z.object({
+  priority: z.enum(["Low", "Normal", "High"]).optional(),
+  endTime: z
+    .string()
+    .regex(/^$|^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
+  repeatUntil: z.string().date().optional(),
+  skips: z.array(z.string().date()).max(1000).optional(),
+  checklist: z
+    .array(z.object({ title: z.string().max(160), done: z.boolean() }))
+    .max(40)
+    .optional(),
+  quantity: z.string().max(80).optional(),
+  target: z.string().max(80).optional(),
+  mealSlot: z.enum(["Breakfast", "Lunch", "Dinner", "Snack"]).optional(),
+  pinned: z.boolean().optional(),
+  archived: z.boolean().optional(),
+  reminder: z.boolean().optional(),
+  label: z.string().max(80).optional(),
+});
+export type PlannerMeta = z.infer<typeof plannerMetaSchema>;
 export const entrySchema = z.object({
   id: z.string().uuid(),
   title: z.string().trim().min(1).max(160),
@@ -25,6 +46,7 @@ export const entrySchema = z.object({
   cadence: z.enum(["Once", "Daily", "Weekdays", "Weekly"]),
   checks: z.array(z.string().date()),
   version: z.number().int().nonnegative(),
+  metadata: plannerMetaSchema.optional(),
 });
 export type Entry = z.infer<typeof entrySchema>;
 export function dateKey(date: Date) {
@@ -43,7 +65,13 @@ export function shift(day: string, offset: number) {
   return dateKey(d);
 }
 export function occurs(item: Entry, day: string) {
-  if (day < item.day) return false;
+  if (
+    item.metadata?.archived ||
+    day < item.day ||
+    (item.metadata?.repeatUntil && day > item.metadata.repeatUntil) ||
+    item.metadata?.skips?.includes(day)
+  )
+    return false;
   const weekday = dateOf(day).getDay();
   switch (item.cadence) {
     case "Daily":
