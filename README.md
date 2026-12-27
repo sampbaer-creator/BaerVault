@@ -3,24 +3,28 @@
 
   # BaerVault
 
-  **A calm, shared home for your household finances.**
+  **A daily planner with a shared household budget.**
 
   [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/) [![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/) [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/) [![Vercel](https://img.shields.io/badge/Deploys_on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/)
 </div>
 
-## Screenshots
+## Using the planner
 
-<!-- Add real BaerVault screenshots at these paths. -->
+Open `/demo` to explore an August 2026 example. Reload to reset the in-memory planner and ledger. The signed-in app opens at `/dashboard`.
 
-| Home | Budget | Transactions |
-| --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Budget](docs/screenshots/budget.png) | ![Transactions](docs/screenshots/transactions.png) |
+- Day combines a weekly date picker, schedule, calendar, task list, work and a focus timer. The timer uses a deadline saved in session storage for the current tab.
+- Health tracks daily, weekday, weekly and one-off routines. Completion is stored by date.
+- Home shares groceries and meals with the active household. Tap an ingredient to add it to the shopping list. Use Record purchase to review the amount and category before saving it to the ledger.
+- Budget opens Money at `/money`. Switch between a month and weeks within that month. Projected balance subtracts dated expenses and estimated upcoming payments from dated income. The plan remaining figure always covers the whole month.
+- Notes includes a private notebook and vision board. Search covers the planner. Quick capture (Ctrl or Command + K) parses short phrases locally, then shows editable drafts. Optional dictation uses the browser speech service.
+
+Apply `supabase/migrations/20261227021622_planner_items.sql` after the earlier migrations when setting up a new database. Clerk tokens must include the active organization and subject. The planner table uses row-level security. Only meals and groceries are shared, and entries cannot change their owner, household or type after creation. Conflicting edits require reloading. Changing a plan never automatically creates a purchase.
 
 **Live demo:** [Open BaerVault](https://www.baervault.company/demo)
 
 ## Features
 
-- **Home:** monthly budget status, recent activity, upcoming payments, goals, and net worth.
+- **Overview:** monthly budget status, recent activity, upcoming payments, goals, and net worth.
 - **Transactions:** household ledger, bank transaction review, and recurring payments.
 - **Budget:** category plans, historical transaction review, private statistical spending forecasts, purchase entry, and cash flow.
 - **Accounts:** connected accounts, investments, and savings goals.

@@ -6,24 +6,23 @@ import { ColorSchemeScript } from "@mantine/core";
 import { UiProvider } from "@/components/preferences/UiProvider";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Inter } from "next/font/google";
+import "@fontsource-variable/dm-sans";
 
 import "./globals.css";
 import { PreferencesProvider } from "@/components/preferences/PreferencesProvider";
 import { MobileViewportRuntime } from "@/components/shared/MobileViewportRuntime";
 import { PwaRuntime } from "@/components/shared/PwaRuntime";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const preferenceBootstrap = `(function(){try{var root=document.documentElement;var saved=JSON.parse(localStorage.getItem("bearvault-preferences")||"{}");var choice=["light","dark","system"].includes(saved.theme)?saved.theme:"system";var theme=choice==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":choice==="dark"?"dark":"light";root.dataset.theme=theme;root.style.colorScheme=theme;delete root.dataset.palette;delete root.dataset.density;delete root.dataset.motion;}catch(e){var dark=window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=dark?"dark":"light";document.documentElement.style.colorScheme=dark?"dark":"light";}})();`;
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://baervault.com";
 const description =
-  "BaerVault brings spending, accounts, budgets, goals, and investments into one calm, shared workspace for your whole household.";
+  "Plan your day, track daily habits, share groceries and manage your household budget with BaerVault.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "BaerVault — Household finances, clearly organized", template: "%s | BaerVault" },
+  title: { default: "BaerVault • Daily planner and household budget", template: "%s | BaerVault" },
   description,
   applicationName: "BaerVault",
   keywords: [
@@ -44,13 +43,13 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "BaerVault",
-    title: "BaerVault — Household finances, clearly organized",
+    title: "BaerVault • Daily planner and household budget",
     description,
     images: [{ url: "/icon.png", width: 512, height: 512, alt: "BaerVault" }],
   },
   twitter: {
     card: "summary",
-    title: "BaerVault — Household finances, clearly organized",
+    title: "BaerVault • Daily planner and household budget",
     description,
     images: ["/icon.png"],
   },
@@ -62,12 +61,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#082f56",
+  themeColor: "#e8d9ca",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <ColorSchemeScript defaultColorScheme="auto" />
       </head>

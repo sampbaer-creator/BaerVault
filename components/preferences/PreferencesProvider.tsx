@@ -54,7 +54,7 @@ export function PreferencesProvider({
       root.style.colorScheme = resolvedTheme;
       document.querySelector('meta[name="theme-color"]')?.setAttribute(
         "content",
-        resolvedTheme === "dark" ? "#000000" : "#f2f2f7",
+        resolvedTheme === "dark" ? "#18211e" : "#f7f3ed",
       );
     };
     applyTheme();

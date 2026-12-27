@@ -25,7 +25,10 @@ import { displayMerchantName, displayOwnerName, displayShortDate } from "@/lib/h
 
 type Filter = "all" | "income" | "expenses";
 const EMPTY_REVIEW_TRANSACTIONS: ReviewQueueItem[] = [];
-const freshDraft = () => ({ source: "", amount: "", date: new Date().toISOString().slice(0, 10), owner: "Household" });
+const freshDraft = (month = "") => {
+  const today = new Date().toISOString().slice(0, 10);
+  return { source: "", amount: "", date: month && !today.startsWith(month) ? month + "-01" : today, owner: "Household" };
+};
 const dateHeading = (date: string) => displayShortDate(date);
 
 function CategoryIcon({ category, incoming }: { category: string; incoming: boolean }) {
@@ -65,6 +68,8 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
   const router = useRouter();
   const addAction = useSearchParams().get("add");
   const baseBudgetPath = pathname.startsWith("/demo") ? "/demo/budget" : "/budget";
+  const demoKey = period ? period.year + "-" + period.month : "2026-8";
+  const monthPrefix = period ? period.year + "-" + String(period.month).padStart(2,"0") : "";
   const budgetPath = selectedMonth ? withMonth(baseBudgetPath, selectedMonth) : baseBudgetPath;
   const [incomeEntries, setIncomeEntries] = useServerSnapshotState(initialMonth.incomeEntries);
   const serverExpenses = useMemo(() => initialMonth.categories.flatMap((category) => category.purchases.map((purchase) => ({ ...purchase, categoryId: category.id, category: category.name }))), [initialMonth.categories]);
@@ -74,7 +79,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
   const [filterOpen, setFilterOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState(freshDraft);
+  const [draft, setDraft] = useState(() => freshDraft(monthPrefix));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -115,14 +120,14 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
   function launch(id?: string) {
     const entry = incomeEntries.find((item) => item.id === id);
     setEditingId(entry?.id ?? null);
-    setDraft(entry ? { source: entry.source, amount: String(entry.amount), date: entry.date, owner: entry.owner } : freshDraft());
+    setDraft(entry ? { source: entry.source, amount: String(entry.amount), date: entry.date, owner: entry.owner } : freshDraft(monthPrefix));
     setError(""); setOpen(true);
   }
   async function save(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setSuccessMessage("");
     if (pathname.startsWith("/demo")) {
       const entry = { id: editingId ?? crypto.randomUUID(), source: draft.source.trim(), amount: Number(draft.amount), date: draft.date, owner: draft.owner };
-      updateDemo(data => ({...data, incomeEntries:[entry, ...data.incomeEntries.filter(i=>i.id !== entry.id)]}));
+      updateDemo(data => ({...data, incomeEntries:[entry, ...data.incomeEntries.filter(i=>i.id !== entry.id)]}), demoKey);
       setIncomeEntries((current) => [entry, ...current.filter((item) => item.id !== entry.id)]);
       setSaving(false); setOpen(false); return;
     }
@@ -145,22 +150,22 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
   useEffect(() => {
     if (addAction === "income") queueMicrotask(() => {
       setEditingId(null);
-      setDraft(freshDraft());
+      setDraft(freshDraft(monthPrefix));
       setError("");
       setOpen(true);
     });
-  }, [addAction]);
+  }, [addAction, monthPrefix]);
   useEffect(() => {
     const openIncome = (event: Event) => {
       if ((event as CustomEvent<ShellQuickAddAction>).detail !== "income") return;
       setEditingId(null);
-      setDraft(freshDraft());
+      setDraft(freshDraft(monthPrefix));
       setError("");
       setOpen(true);
     };
     window.addEventListener(SHELL_QUICK_ADD_EVENT, openIncome);
     return () => window.removeEventListener(SHELL_QUICK_ADD_EVENT, openIncome);
-  }, []);
+  }, [monthPrefix]);
   useEffect(() => {
     if (!filterOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -177,7 +182,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
       const result = await saveBudgetEntryAction({ id:expenseDraft.id, categoryId:expenseDraft.categoryId, description:expenseDraft.description, amount, date:expenseDraft.date, accountId:expenseDraft.accountId });
       if (!result.ok) { setSaving(false); setError(result.error); return; }
     }
-    if (pathname.startsWith("/demo")) updateDemo(data => ({...data, categories:data.categories.map(c=>({...c, purchases:c.purchases.map(p=>p.id===expenseDraft.id ? {...p, description:expenseDraft.description.trim(), amount, date:expenseDraft.date} : p)}))}));
+    if (pathname.startsWith("/demo")) updateDemo(data => ({...data, categories:data.categories.map(c=>({...c, purchases:c.purchases.map(p=>p.id===expenseDraft.id ? {...p, description:expenseDraft.description.trim(), amount, date:expenseDraft.date} : p)}))}), demoKey);
     setExpenseEntries((current) => current.map((entry) => entry.id === expenseDraft.id ? {...entry,description:expenseDraft.description.trim(),amount,date:expenseDraft.date} : entry));
     setSaving(false); setExpenseOpen(false);
     setSuccessMessage("Expense updated.");
@@ -223,7 +228,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
       const result = pendingDelete.incoming ? await deleteIncomeAction(pendingDelete.id) : await deleteBudgetEntryAction(pendingDelete.id);
       if (!result.ok) { setError(result.error); setPendingDelete(null); return; }
     }
-    if (pathname.startsWith("/demo")) updateDemo(data => ({...data, incomeEntries:data.incomeEntries.filter(i=>i.id!==pendingDelete.id), categories:data.categories.map(c=>({...c,purchases:c.purchases.filter(p=>p.id!==pendingDelete.id)}))}));
+    if (pathname.startsWith("/demo")) updateDemo(data => ({...data, incomeEntries:data.incomeEntries.filter(i=>i.id!==pendingDelete.id), categories:data.categories.map(c=>({...c,purchases:c.purchases.filter(p=>p.id!==pendingDelete.id)}))}), demoKey);
     if (pendingDelete.incoming) setIncomeEntries((current) => current.filter((entry) => entry.id !== pendingDelete.id));
     else setExpenseEntries((current) => current.filter((entry) => entry.id !== pendingDelete.id));
     setPendingDelete(null);
