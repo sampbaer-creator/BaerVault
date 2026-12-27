@@ -27,8 +27,8 @@ import { DayMoney } from "./DayMoney";
 import { calendarCash } from "./cash";
 import type { UpcomingPayment } from "@/lib/helpers/recurring";
 import type { MonthSelection } from "@/lib/helpers/monthSelection";
-import { Capture } from "./Capture";
-import { changePlanner, readPlanner, addBatch } from "./actions";
+import { getDemoItems, storeDemoItems } from "./demoSession";
+import { changePlanner, readPlanner } from "./actions";
 import { Focus, Horizon } from "./Focus";
 import { Editor } from "./Editor";
 import { areas, plannerHref } from "./Frame";
@@ -44,7 +44,6 @@ import {
   toggle,
   timeLabel,
   routines,
-  sampleItems,
 } from "./model";
 
 const mapping: Record<string, Kind> = {
@@ -68,11 +67,6 @@ const weekStart = (day: string) =>
 function scheduled(i: Entry) {
   return !["Note", "Grocery", "Vision"].includes(i.kind);
 }
-let demoSession: Entry[] | undefined;
-function storeDemo(rows: Entry[]) {
-  demoSession = rows;
-}
-
 export function Planner({
   workspace,
   initial,
@@ -94,7 +88,7 @@ export function Planner({
       ? requested
       : "Today";
   const [items, setItems] = useState<Entry[]>(() =>
-    demo ? (demoSession ?? sampleItems()) : (initial ?? []),
+    demo ? getDemoItems() : (initial ?? []),
   );
   const [today, setToday] = useState(demo ? demoDay : "");
   const [calendarMode, setCalendarMode] = useState("Week");
@@ -201,21 +195,23 @@ export function Planner({
     };
   }, [demo]);
   useEffect(() => {
-    if (demo || draft || busy || !initial) return;
+    if (draft || busy || (!demo && !initial)) return;
     let current = true;
     const refresh = async () => {
       const version = revision.current;
       try {
-        const rows = await readPlanner(workspace);
+        const rows = demo ? getDemoItems() : await readPlanner(workspace);
         if (current && version === revision.current) setItems(rows);
       } catch {
         if (current) fail("Refresh failed. Reload to see the latest changes.");
       }
     };
     window.addEventListener("focus", refresh);
+    window.addEventListener("baervault:assistant-saved", refresh);
     return () => {
       current = false;
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("baervault:assistant-saved", refresh);
     };
   }, [demo, initial, busy, draft, workspace]);
 
@@ -239,7 +235,7 @@ export function Planner({
     tell("");
     setItems(updated);
     try {
-      if (demo) storeDemo(updated);
+      if (demo) storeDemoItems(updated);
       else if (!(await changePlanner(item, remove, workspace))) throw Error();
       edit(null);
       if (remove) tell("Removed " + item.title);
@@ -250,28 +246,6 @@ export function Planner({
       fail(
         "Could not save. Check your connection or reload to see other edits.",
       );
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function batch(rows: Entry[]) {
-    if (busy) return false;
-    setBusy(true);
-    fail("");
-    revision.current++;
-    try {
-      if (!demo && !(await addBatch(rows, workspace))) throw Error();
-      const updated = [
-        ...items,
-        ...rows.map((r) => ({ ...r, title: r.title.trim(), version: 1 })),
-      ];
-      if (demo) storeDemo(updated);
-      setItems(updated);
-      tell("Added " + rows.length + " to your planner");
-      return true;
-    } catch {
-      fail("Could not confirm the save. Reload before trying again.");
       return false;
     } finally {
       setBusy(false);
@@ -822,7 +796,6 @@ export function Planner({
         )}
         {demo && " · Sample data resets on reload"}
       </footer>
-      <Capture today={today} commit={batch} busy={busy} error={error} />
       {draft && (
         <Editor
           entry={draft}

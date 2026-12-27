@@ -1,4 +1,4 @@
-const CACHE = "bearvault-static-v2";
+const CACHE = "bearvault-static-v3";
 const CORE = ["/offline.html", "/vault-mark.svg", "/icon.png", "/apple-icon.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
