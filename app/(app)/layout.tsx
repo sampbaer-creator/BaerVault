@@ -1,8 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { countTransactionsToReview } from "@/lib/data/bankTransactions";
+
+// This optional badge is streamed separately. It cannot hold up the shell.
+async function ReviewBadge() {
+  const count = await countTransactionsToReview().catch(() => 0);
+  return count > 0 ? <> ({count})</> : null;
+}
 
 export default async function ProtectedAppLayout({
   children,
@@ -10,21 +17,18 @@ export default async function ProtectedAppLayout({
   children: React.ReactNode;
 }) {
   const { orgId, userId, redirectToSignIn } = await auth();
-
   if (!userId) return redirectToSignIn();
   if (!orgId) redirect("/onboarding");
 
-  // The review badge is supplemental UI. If the review table is temporarily
-  // unavailable, the workspace should still render so the user can access
-  // their budget and transactions.
-  let reviewCount = 0;
-  try {
-    reviewCount = await countTransactionsToReview();
-  } catch {
-    reviewCount = 0;
-  }
   return (
-    <AppShell workspace={orgId + ":" + userId} reviewCount={reviewCount}>
+    <AppShell
+      workspace={orgId + ":" + userId}
+      reviewBadge={
+        <Suspense fallback={null}>
+          <ReviewBadge />
+        </Suspense>
+      }
+    >
       {children}
     </AppShell>
   );

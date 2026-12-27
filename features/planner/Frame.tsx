@@ -12,6 +12,7 @@ import {
   IconSearch,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { WorkspaceLink } from "@/components/ui/WorkspaceLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import { Atmosphere } from "@/features/appearance/Atmosphere";
@@ -85,10 +86,10 @@ export function plannerHref(demo: boolean, view: string) {
 }
 function FrameNav({
   demo,
-  reviewCount,
+  reviewBadge,
 }: {
   demo: boolean;
-  reviewCount: number;
+  reviewBadge?: React.ReactNode;
 }) {
   const base = demo ? "/demo" : "";
   const path = usePathname().slice(base.length);
@@ -120,19 +121,20 @@ function FrameNav({
   return (
     <>
       <header className="bv-top">
-        <Link href={demo ? "/" : "/dashboard"}>
+        <WorkspaceLink href={demo ? "/" : "/dashboard"}>
           <BaerVaultLogo />
-        </Link>
+        </WorkspaceLink>
         <nav aria-label="Main" className="bv-nav">
           {areas.map(({ label, icon: Icon, views }) => (
-            <Link
+            <WorkspaceLink
+              showPending
               key={label}
               aria-current={section.label === label ? "page" : undefined}
               href={link(views[0])}
             >
               <Icon size={18} />
               {label}
-            </Link>
+            </WorkspaceLink>
           ))}
         </nav>
         <div className="bv-tools">
@@ -141,13 +143,13 @@ function FrameNav({
               Demo <IconX size={13} />
             </Link>
           )}
-          <Link
+          <WorkspaceLink
             className="bv-icon"
             aria-label="Search planner"
             href={plannerHref(demo, "Search")}
           >
             <IconSearch size={20} />
-          </Link>
+          </WorkspaceLink>
           <ThemeToggle />
           <ProfileMenu demo={demo} />
         </div>
@@ -155,17 +157,16 @@ function FrameNav({
       <div className="bv-sub">
         <nav aria-label="Sections">
           {section.views.map((v) => (
-            <Link
+            <WorkspaceLink
+              showPending
               ref={active === v ? tab : null}
               aria-current={active === v ? "page" : undefined}
               href={link(v)}
               key={v}
             >
               {v}
-              {v === "Transactions" && reviewCount > 0
-                ? " (" + reviewCount + ")"
-                : ""}
-            </Link>
+              {v === "Transactions" ? reviewBadge : null}
+            </WorkspaceLink>
           ))}
         </nav>
         {section.label === "Budget" && (
@@ -185,12 +186,12 @@ function FrameNav({
 export function Frame({
   demo = false,
   children,
-  reviewCount = 0,
+  reviewBadge,
   workspace = "demo",
 }: {
   demo?: boolean;
   children: React.ReactNode;
-  reviewCount?: number;
+  reviewBadge?: React.ReactNode;
   workspace?: string;
 }) {
   return (
@@ -200,7 +201,7 @@ export function Frame({
         Skip to content
       </a>
       <Suspense>
-        <FrameNav demo={demo} reviewCount={reviewCount} />
+        <FrameNav demo={demo} reviewBadge={reviewBadge} />
       </Suspense>
       <main id="main-content" tabIndex={-1}>
         {children}

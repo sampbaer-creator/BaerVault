@@ -1,0 +1,72 @@
+/* Keep the app shell and page content visible at the first paint. The prior
+   full-page entrance animation delayed every route, even cached ones. */
+.bv-frame #main-content > * {
+  animation: none;
+}
+.bv-link-pending {
+  display: none;
+}
+.bv-nav a:has(.bv-link-pending[data-pending="true"]),
+.bv-sub nav a:has(.bv-link-pending[data-pending="true"]) {
+  background: var(--app-accent-soft);
+  color: var(--app-text-strong);
+}
+.bv-nav a:has(.bv-link-pending[data-pending="true"]) {
+  box-shadow: inset 0 1px 0 var(--bv-rim);
+}
+.bv-sub nav a:has(.bv-link-pending[data-pending="true"]) {
+  border-color: var(--vault-orange);
+}
+.bv-route-loading {
+  display: grid;
+  gap: 16px;
+  padding: 4px 0 24px;
+}
+.bv-loading-panel {
+  display: grid;
+  gap: 14px;
+  min-height: 130px;
+  padding: 20px;
+  border: 1px solid var(--bv-rim);
+  border-radius: 22px;
+  background: var(--bv-pane);
+  box-shadow: var(--bv-shadow);
+}
+.bv-loading-heading,
+.bv-loading-panel i {
+  display: block;
+  background: color-mix(in srgb, var(--app-text-muted) 13%, transparent);
+  border-radius: 9px;
+  height: 14px;
+}
+.bv-loading-heading {
+  height: 32px;
+  width: min(38%, 220px);
+  margin: 4px 0 10px;
+}
+.bv-loading-panel i:first-child {
+  width: 32%;
+}
+.bv-loading-panel i:nth-child(2) {
+  width: 48%;
+  height: 28px;
+}
+.bv-loading-panel i:last-child {
+  width: 91%;
+  height: 8px;
+}
+.bv-loading-list i {
+  height: 34px !important;
+  width: 100% !important;
+}
+.bv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

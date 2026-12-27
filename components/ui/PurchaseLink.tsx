@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 
 /** Keep month selection and open the existing form immediately on the budget tab. */
 export function PurchaseLink(props: ComponentProps<typeof Link>) {
-  return <Link {...props} prefetch={true} onNavigate={event => {
+  return <Link {...props} prefetch={undefined} onNavigate={event => {
     const url = new URL(window.location.href);
     if (!["/budget", "/demo/budget"].includes(url.pathname) || url.searchParams.get("tab") === "cash-flow") return;
     event.preventDefault();
