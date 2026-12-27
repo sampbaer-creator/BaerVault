@@ -357,7 +357,8 @@ export function Composer({
             aria-label="Quick add"
             onClick={() => open("quick")}
           >
-            <IconPlus size={25} />
+            <IconPlus size={22} />
+            <span>Add</span>
           </button>
         </div>
       </Portal>

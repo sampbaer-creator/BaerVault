@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { WorkspaceLink } from "@/components/ui/WorkspaceLink";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -426,10 +427,10 @@ export function Planner({
         <IconArrowUpRight size={19} />
       </Link>
       {!shared && groceryBudget && (
-        <Link href={route("Groceries")} className="bv-grocery-summary">
+        <WorkspaceLink href={route("Groceries")} className="bv-grocery-summary">
           Groceries · {currency.format(categoryRemaining(groceryBudget))} left{" "}
           <IconChevronRight size={15} />
-        </Link>
+        </WorkspaceLink>
       )}
       {budget && (!shared || groceryBudget) ? (
         <>
@@ -493,7 +494,7 @@ export function Planner({
   );
   const habitsCard = (
     <section className="bv-card">
-      <Link className="bv-section" href={route("Habits")}>
+      <WorkspaceLink className="bv-section" href={route("Habits")}>
         <h2>
           <IconLeaf /> Daily habits
         </h2>
@@ -501,7 +502,7 @@ export function Planner({
           {habits.filter(done).length} / {habits.length}{" "}
           <IconChevronRight size={16} />
         </span>
-      </Link>
+      </WorkspaceLink>
       {habits.map((i) => row(i, true))}
       {!habits.length && add("Habit")}
     </section>
@@ -712,7 +713,10 @@ export function Planner({
             )}
             {isDay && dailyMoney}
             {isDay && (
-              <Link className="bv-card bv-section" href={route("Groceries")}>
+              <WorkspaceLink
+                className="bv-card bv-section"
+                href={route("Groceries")}
+              >
                 <h2>
                   <IconShoppingBag /> Groceries
                 </h2>
@@ -720,7 +724,7 @@ export function Planner({
                   {groceries.filter((i) => !done(i)).length} left{" "}
                   <IconChevronRight size={18} />
                 </span>
-              </Link>
+              </WorkspaceLink>
             )}
           </div>
           <div className="bv-stack">
@@ -732,13 +736,13 @@ export function Planner({
             ) : shared ? (
               <>
                 {money}
-                <Link
+                <WorkspaceLink
                   href={route(shopping ? "Meals" : "Groceries")}
                   className="bv-card bv-section"
                 >
                   <h2>{shopping ? "Plan a meal" : "Shopping list"}</h2>
                   <IconArrowUpRight />
-                </Link>
+                </WorkspaceLink>
               </>
             ) : isSearch || view === "Focus" ? (
               <div className="bv-card">
