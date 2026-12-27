@@ -239,7 +239,7 @@ export function effectiveMessage(
       last.text === askAmount &&
       /^\$?\s*\d[\d,]*(?:\.\d{1,2})?(?: dollars?)?$/i.test(message.trim())
     )
-      return prior.text + " " + message;
+      return prior.text + " $" + message.replace(/^\$\s*/, "");
     if (
       last.text === askCategory &&
       /^[\p{L}\d &'-]{1,80}$/u.test(message.trim())
@@ -464,16 +464,40 @@ export function localReply(
       /\b(?:spent|purchase|expense|paid|bought|record|log)\b/i.test(s) ||
       /^add\s+\$?\d/i.test(s);
     if (explicitCategory || plan || incoming || expense) {
-      const numericText = s.replace(/\b\d{1,2}:\d{2}\s*(?:am|pm)?\b/gi, "");
-      const cash = numericText.match(/(?:\$\s*)?\d[\d,]*(?:\.\d+)?/);
-      const amount = cash ? Number(cash[0].replace(/[\$,\s]/g, "")) : 0;
+      const numericText = s.replace(
+        /\b(?:\d{1,2}:\d{2}\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm))\b/gi,
+        "",
+      );
+      // Explicit currency wins over quantities and times. Never guess which of two
+      // unmarked numbers is the dollar amount, or split a malformed decimal.
+      const marked = [
+        ...numericText.matchAll(
+          /\$\s*[-+]?\d[\d,.]*|[-+]?\d[\d,.]*\s+dollars?\b/gi,
+        ),
+      ];
+      const bare = explicitCategory
+        ? []
+        : [...numericText.matchAll(/(?<![\w.])[-+]?\d[\d,.]*(?![\w.])/g)];
+      const candidates = marked.length ? marked : bare;
+      if (candidates.length > 1)
+        return noRows(
+          "Please specify one purchase or budget amount per entry. Use a dollar sign for the amount.",
+        );
+      const cash = candidates[0];
+      if (numericText.includes("$") && !marked.length) return noRows(askAmount);
+      const rawAmount =
+        cash?.[0].replace(/[$\s]|dollars?/gi, "").replace(/,$/, "") || "";
+      if (cash && !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(rawAmount))
+        return noRows(
+          "Please enter a valid nonnegative amount with up to two decimal places.",
+        );
+      const amount = cash ? Number(rawAmount.replace(/,/g, "")) : 0;
       if (!cash && !explicitCategory) return noRows(askAmount);
       if (
         cash &&
         (!Number.isFinite(amount) ||
           amount > 999999999 ||
-          Math.abs(amount * 100 - Math.round(amount * 100)) > 0.0001 ||
-          /-\s*\$?\s*\d/.test(s))
+          /-\s*\$\s*\d/.test(s))
       )
         return noRows(
           "Please enter a valid nonnegative amount with up to two decimal places.",
