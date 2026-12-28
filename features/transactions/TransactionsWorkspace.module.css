@@ -28,7 +28,7 @@
 .panel td:nth-last-child(2), .panel th:nth-last-child(2) { text-align: right; }
 .desktopDateHeader th { padding: .75rem 1rem; border-top: 1px solid var(--app-border); color: var(--app-text-muted); background: var(--app-background); font-size: var(--type-caption); font-weight: 700; text-align: left; }
 .merchant { display: flex; align-items: center; gap: .75rem; }
-.merchant > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.merchant > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
 .merchant small { color: var(--app-text-muted); font-size: var(--type-caption); }
 .categoryIcon { display: grid; flex-shrink: 0; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--app-accent-soft); color: var(--app-accent); }
 .incomeIcon { background: color-mix(in srgb, var(--money-positive) 13%, var(--app-surface)); color: var(--money-positive); }
@@ -37,7 +37,9 @@
 .creatorAvatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .chip { display: inline-flex; align-items: center; gap: .5rem; color: var(--app-text-muted); font-size: var(--type-caption); }
 .chip i { width: 6px; height: 6px; border-radius: 50%; }
-.reviewPanel { margin-bottom: 1rem; padding: clamp(16px, 2vw, 24px); border: 1px solid color-mix(in srgb, var(--app-accent) 28%, var(--app-border)); border-radius: 16px; background: var(--app-surface); }
+.reviewPanel { margin-bottom: 1rem; padding: clamp(16px, 2vw, 24px); border: 1px solid var(--glass-rim); border-radius: var(--radius-panel); background: var(--glass-panel); box-shadow: var(--shadow-panel); }
+.reviewPanel > summary { display: list-item; min-height: 24px; cursor: pointer; font-size: var(--type-body); font-weight: 650; }
+.reviewPanel[open] > summary { margin-bottom: 16px; }
 .reviewHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .reviewHeading span { color: var(--app-text-muted); font-size: var(--type-caption); }
 .reviewHeading h2 { margin: 4px 0 0; font-size: var(--type-body); }

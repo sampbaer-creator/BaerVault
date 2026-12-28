@@ -1,4 +1,5 @@
 import { OrganizationList } from "@clerk/nextjs";
+import { AfterHydration } from "@/components/shared/AfterHydration";
 import { auth } from "@clerk/nextjs/server";
 import { IconHome } from "@tabler/icons-react";
 import { redirect } from "next/navigation";
@@ -30,7 +31,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         <h1>Set up your household</h1>
         <p className={styles.intro}>Create a household or select one you have joined. Share meals, groceries and finances. Your day, health routines and notes stay private.</p>
         <div className={styles.clerkPanel}>
-          <OrganizationList hidePersonal skipInvitationScreen={false} afterCreateOrganizationUrl="/onboarding?step=budget" afterSelectOrganizationUrl="/dashboard" />
+          <AfterHydration><OrganizationList hidePersonal skipInvitationScreen={false} afterCreateOrganizationUrl="/onboarding?step=budget" afterSelectOrganizationUrl="/dashboard" /></AfterHydration>
         </div>
         <p className={styles.note}>Invite your spouse during setup or later from your household settings.</p>
       </section>

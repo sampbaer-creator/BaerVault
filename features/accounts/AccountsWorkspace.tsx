@@ -456,8 +456,8 @@ export function AccountsWorkspace({
               <IconBuildingBank size={14} aria-hidden="true" />
               <strong>{connection.institutionName}</strong>
               {connection.status === "connected" ? "Connected" : connection.status === "disconnected" ? "Reconnect needed" : "Sync needs attention"}
+              <small className={styles.lastSynced}>{connection.lastSyncedAt ? `Last synced ${formatUpdatedAt(connection.lastSyncedAt)}` : "Not synced yet"}</small>
               {connection.status === "disconnected" ? <BankConnectionButton className={styles.reconnectButton} connectionId={connection.id} label="Reconnect" onMessage={showBankMessage} /> : null}
-              {connection.lastSyncedAt ? <small className={styles.lastSynced}>Last synced {formatUpdatedAt(connection.lastSyncedAt)}</small> : null}
               {connection.status !== "disconnected" ? (
                 <button className={styles.refreshButton} type="button" disabled={refreshingId !== null} aria-busy={refreshingId === connection.id} aria-label={`Refresh accounts from ${connection.institutionName}`} onClick={() => void refreshConnection(connection.id)}>
                   <IconRefresh size={16} aria-hidden="true" />

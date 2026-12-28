@@ -343,3 +343,12 @@
   .mobileGoalSummary { margin-top: 0; }
   .goal .footer button { display: inline-flex !important; min-height: 44px; align-items: center; }
 }
+
+/* Phones: the same panels as every other page, with amounts shown in full. */
+@media (max-width: 47.999rem) {
+  .mobileGoalSummary { margin: 0; padding: 16px; border: 1px solid var(--glass-rim); border-radius: var(--radius-panel); background: var(--glass-panel); box-shadow: var(--shadow-panel); }
+  .mobileGoalSummary strong { overflow: visible; font-size: var(--type-body); overflow-wrap: anywhere; }
+  .grid { margin-top: 0 !important; }
+  .goal,
+  .goal:nth-of-type(n + 2) { margin-top: 0 !important; margin-bottom: 16px; padding: 16px !important; border: 1px solid var(--glass-rim) !important; border-radius: var(--radius-panel) !important; background: var(--glass-panel) !important; box-shadow: var(--shadow-panel) !important; }
+}

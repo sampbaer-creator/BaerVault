@@ -3,9 +3,7 @@
 }
 
 /* Refracted Vault presentation */
-.layout { border: 1px solid var(--glass-border) !important; border-radius: 16px !important; background: var(--panel-glass-surface) !important; box-shadow: var(--panel-glass-shadow) !important; backdrop-filter: var(--panel-glass-blur); }
 .paletteTrigger, .paletteMenu, .segment { border-radius: 12px; }
-@media (max-width: 47.999rem) { .layout { border-radius: 16px; }.sections { background: transparent; } }
 
 .page > header {
   max-width: 680px;
@@ -341,8 +339,8 @@
 }
 
 .clerk {
+  min-width: 0;
   margin-top: 16px;
-  overflow: auto;
 }
 .clerk > div { max-width: 100%; }
 
@@ -389,7 +387,7 @@
 
 @media (max-width: 47.999rem) {
   .layout, .sections, .sections section, .field, .field > * { min-width: 0; max-width: 100%; }
-  .layout { display: block; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none; }
+  .layout { display: block; }
   .layout > nav { display: none; }
   .sections section { padding: 0 16px 16px; }
   .sectionHeading { min-height: 56px; }
@@ -401,5 +399,4 @@
   .fieldCopy small, .toggle small { font-size: var(--type-caption); }
   .segment { border-radius: 16px; }
   .reset { min-height: 48px; }
-  .clerk { max-height: 760px; overflow: auto; }
 }

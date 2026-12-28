@@ -98,30 +98,32 @@
 .connectButton:disabled { opacity: .6; cursor: wait; }
 
 .connectionStrip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
   margin: 0 0 16px;
 }
 
-.connectionStrip span {
-  display: inline-flex;
+.connectionStrip > span {
+  display: flex;
   flex-wrap: wrap;
   min-width: 0;
-  min-height: 36px;
   align-items: center;
+  align-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
+  padding: 16px;
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--radius-panel);
   color: var(--app-text-muted);
-  background: var(--app-surface);
+  background: var(--glass-panel);
+  box-shadow: var(--shadow-panel);
   font-size: var(--type-caption);
 }
 
-.connectionStrip strong { color: var(--app-text-strong); }
+.connectionStrip strong { color: var(--app-text-strong); font-size: var(--type-small); overflow-wrap: anywhere; }
 .lastSynced { flex-basis: 100%; font-size: var(--type-caption); }
-.refreshButton {
+.refreshButton,
+.reconnectButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -138,18 +140,12 @@
 }
 .refreshButton:disabled, .connectionAction:disabled { opacity: .6; cursor: wait; }
 .refreshButton:focus-visible, .connectionAction:focus-visible { outline: 2px solid var(--accounts-blue); outline-offset: 3px; }
-.reconnectButton { border: 0; padding: 0; color: var(--accounts-blue); background: transparent; font: inherit; font-weight: 750; cursor: pointer; }
-.reconnectButton svg { display: none; }
-.connectionAction { border: 0; padding: 0; color: var(--accounts-blue); background: transparent; font: inherit; font-weight: 750; cursor: pointer; }
-.connectionStrip span[data-status="connected"] svg { color: var(--money-positive); }
-.connectionStrip span:not([data-status="connected"]) svg { color: var(--money-negative); }
+.connectionAction { min-height: 44px; border: 0; padding: 0 8px; color: var(--accounts-blue); background: transparent; font: inherit; font-weight: 750; cursor: pointer; }
+.connectionStrip span[data-status="connected"] > svg { color: var(--money-positive); }
+.connectionStrip span:not([data-status="connected"]) > svg { color: var(--money-negative); }
 
 @media (max-width: 47.999rem) {
   .pageHeader .headerActions { display: none; }
-  .connectionStrip { margin-top: -4px; }
-  .connectionStrip > span { width: 100%; border-radius: 16px; }
-  .connectionStrip strong { overflow-wrap: anywhere; }
-  .connectionAction { min-height: 44px; padding-inline: 8px; }
 }
 
 .transferButton:disabled,
@@ -724,8 +720,18 @@
 .pageHeader:global(.workspace-heading) > div { display: block; }
 .pageHeader:global(.workspace-heading) .headerActions { display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pageHeader:global(.workspace-heading) :is(.addButton,.transferButton,.connectButton) { position: static; width: auto; height: auto; min-height: 44px; overflow: visible; padding: 8px 12px; font-size: var(--text-small); border-radius: var(--radius-control); box-shadow: none !important; }
-.pageHeader:global(.workspace-heading) .addButton { background: var(--workspace-primary); color: var(--workspace-on-primary); }
+.pageHeader:global(.workspace-heading) .addButton { border-color: transparent !important; background: var(--workspace-primary) !important; color: var(--workspace-on-primary) !important; }
 @media (max-width: 47.999rem) {
   .pageHeader:global(.workspace-heading) { position: static; inset: auto; margin-bottom: var(--space-4); }
   .pageHeader:global(.workspace-heading) .headerActions svg { width: 20px; height: 20px; }
+}
+
+/* Phones: the same summary as desktop, led by the real net balance. */
+@media (max-width: 47.999rem) {
+  .netWorthCard { display: grid; min-height: 0 !important; gap: 16px; margin-top: 0; padding: 24px !important; border: 1px solid var(--glass-rim) !important; border-radius: var(--radius-panel) !important; background: var(--glass-panel) !important; box-shadow: var(--shadow-panel) !important; }
+  .summaryHeader { display: flex !important; justify-content: flex-start; text-align: left; }
+  .summaryHeader > div > strong { font-size: var(--type-display); }
+  .totalsGrid { padding: 16px 0 0; border-top: 1px solid var(--app-border); }
+  .netWorthLine { display: none !important; }
+  .groups { margin-top: 16px !important; }
 }

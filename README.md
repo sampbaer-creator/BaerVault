@@ -89,3 +89,5 @@ Settings → Theme → Atmosphere offers Live, Still, and Off. The full-bleed he
 ## Design system
 
 `app/styles/system.css` loads last and holds the rules every screen follows: visual hierarchy, an 8-point grid (with 4px and 12px half steps), one type scale, the full-bleed hero, three glass tiers, and ambient light. Use its `--type-*`, `--glass-*` and `--shadow-*` tokens in feature styles. `tests/unit/design-system.test.ts` fails when a font size or spacing value leaves the scale.
+
+Clerk’s sign-in, profile and household screens share the same system: colours, type and wording come from `lib/clerkAppearance.ts`, and layout from `app/styles/clerk.css`.
