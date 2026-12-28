@@ -72,3 +72,8 @@
 @media (prefers-reduced-motion: reduce) {
   .content { will-change: auto; }
 }
+
+@media (max-width: 47.999rem) and (pointer: coarse) {
+  .actions button { color: var(--workspace-on-primary); background: var(--workspace-primary); }
+  .actions button:last-child { color: var(--workspace-on-danger); background: var(--workspace-danger-solid); }
+}

@@ -7,9 +7,9 @@ export function DemoHousehold() {
         <strong>Demo mode</strong>
         <span>Mock data · no sign-in · no database writes</span>
       </div>
-      <header>
-        <h1>Demo Household</h1>
-        <p>See how a shared Clerk household appears in BaerVault.</p>
+      <header className="workspace-heading"><div>
+        <h1>Household</h1>
+        <p>See how a shared Clerk household appears in BaerVault.</p></div>
       </header>
       <div className={styles.grid}>
         <section className={styles.card}>

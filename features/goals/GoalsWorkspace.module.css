@@ -330,3 +330,17 @@
 @keyframes milestone{from{transform:scale(.78) rotate(-18deg);opacity:.25}}
 @keyframes celebrate{0%{box-shadow:0 0 0 0 #f48c42}100%{box-shadow:0 0 0 22px transparent}}
 }
+
+.top:global(.workspace-heading) { display: flex !important; position: static !important; inset: auto; }
+.top:global(.workspace-heading) > div { display: block !important; }
+.top:global(.workspace-heading) > .add, .empty > .add {
+  position: static !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 6px;
+  width: auto !important; height: auto !important; min-height: 44px; padding: 10px 14px !important;
+  font-size: var(--text-small) !important; border-radius: var(--radius-control) !important;
+  color: var(--workspace-on-primary) !important; background: var(--workspace-primary) !important; box-shadow: none !important;
+}
+.top:global(.workspace-heading) .add svg, .empty .add svg { position: static !important; color: currentColor !important; }
+@media(max-width:47.999rem) {
+  .mobileGoalSummary { margin-top: 0; }
+  .goal .footer button { display: inline-flex !important; min-height: 44px; align-items: center; }
+}

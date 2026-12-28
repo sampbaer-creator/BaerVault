@@ -660,10 +660,9 @@ export function InvestmentsWorkspace({
   const positionValue = holding ? valueFor(holding, positionPrice) : 0;
   return (
     <div className={styles.workspace}>
-      <header className={styles.intro}>
+      <header className={`${styles.intro} workspace-heading`}>
         <div>
-          <p>Protected portfolio</p>
-          <h2>Your investment accounts</h2>
+          <h1>Investments</h1>
           <span>
             {demo
               ? "Mock holdings stay in this browser session and never touch your account."

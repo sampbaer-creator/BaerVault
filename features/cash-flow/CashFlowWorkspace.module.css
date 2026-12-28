@@ -13,3 +13,11 @@
 @media(min-width:48rem){.page{grid-template-columns:1fr 1fr}.netCard{grid-column:1/-1}}
 @media(max-width:47.999rem){.page{width:calc(100vw - 28px);max-width:calc(100vw - 28px);min-width:0;margin-top:-18px}.netCard,.breakdown,.incomeCard{width:100%;min-width:0;overflow:hidden;padding:22px 18px;border:0;border-radius:22px;background:var(--app-surface);box-shadow:0 18px 38px color-mix(in srgb,var(--app-accent) 12%,transparent)}.netCard>strong{font-size:32px}.breakdown header>*{min-width:0}.breakdown header strong{max-width:46%;overflow:hidden;font-size:19px;text-overflow:ellipsis;white-space:nowrap}.stack{height:120px}.categories div{min-width:0;min-height:52px}.categories span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.categories strong{flex:0 0 auto}}
 @media(max-width:47.999rem){.cashChart,.spendChart{height:230px;margin-top:20px}.netLegend{margin-top:12px}.breakdown header{display:grid;justify-items:center;text-align:center}.breakdown header strong{max-width:100%;margin-top:12px;font-size:30px}.breakdown header>div>span{margin-top:10px}.categories{margin-top:20px}}
+
+/* Size to the shared main region instead of the viewport. */
+.page { width: 100%; max-width: 100%; min-width: 0; margin: 0; grid-template-columns: minmax(0,1fr); --cash-1:var(--chart-primary); --cash-2:var(--chart-secondary); --cash-3:var(--chart-tertiary); --cash-4:var(--money-negative); --cash-5:var(--app-text-muted); }
+.page > header { grid-column: 1/-1; margin-bottom: 0; }
+.netCard,.breakdown,.incomeCard { min-width: 0; padding: var(--workspace-card-padding); border: 1px solid var(--app-border); border-radius: var(--radius-panel); background: var(--app-surface); box-shadow: var(--workspace-shadow); backdrop-filter: none; }
+.categories div,.incomeSources div { grid-template-columns: minmax(0,1fr) minmax(0,.8fr) minmax(0,auto); }
+.categories span,.incomeSources span,.categories strong,.incomeSources strong,.breakdown header strong { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+@media(min-width:48rem){.page{grid-template-columns:repeat(2,minmax(0,1fr))}}

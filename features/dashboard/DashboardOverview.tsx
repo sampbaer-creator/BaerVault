@@ -79,6 +79,7 @@ export function DashboardOverview({ model, basePath = "", selectedMonth, members
 
   return (
     <div className={styles.dashboard}>
+      <header className="workspace-heading"><div><h1>Overview</h1><p>Your household finances at a glance.</p></div></header>
       <section className={styles.hero} aria-label="Monthly spending overview">
         <div className={styles.heroCopy}><div className={styles.heroTop}><span>{model.month}</span><span className={styles.status} data-status={model.budgetStatus}>{model.budgetStatus === "over" ? "Over budget" : model.budgetStatus === "close" ? "Close to limit" : "On track"}</span></div>
         <p>{budgetLeft < 0 ? "Over budget" : "Left to spend"}</p>

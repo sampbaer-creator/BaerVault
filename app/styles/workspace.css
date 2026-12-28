@@ -1,0 +1,85 @@
+/* Shared workspace primitives: one type scale, one semantic palette, one
+   navigation and control system across demo and authenticated routes. */
+:root {
+  --workspace-title-size: clamp(1.85rem, 3.5vw, 2.65rem);
+  --workspace-card-padding: clamp(16px, 2.2vw, 24px);
+  --workspace-shadow: 0 2px 8px rgb(36 43 35 / 6%);
+  --workspace-primary: #344c40;
+  --workspace-on-primary: #fffefa;
+  --workspace-danger-solid: #9b2d43;
+  --workspace-on-danger: #fff;
+  --money-positive: #356143;
+  --money-negative: #962e42;
+  --status-amber: #80530a;
+  --chart-primary: #3e6553;
+  --chart-secondary: #a0542c;
+  --chart-tertiary: #d4ad86;
+  --panel-glass-border: var(--app-border);
+  --row-glass-border: var(--app-border);
+  --surface-shadow: var(--workspace-shadow);
+  --panel-glass-shadow: var(--workspace-shadow);
+  --app-text: var(--app-text-strong);
+}
+:root[data-theme="dark"] {
+  --workspace-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  --workspace-primary: #bfdbbf;
+  --workspace-on-primary: #17291f;
+  --money-positive: #b6d5b8;
+  --money-negative: #ff9eaa;
+  --status-amber: #f5cd8c;
+  --chart-primary: #b9d5b8;
+  --chart-secondary: #e5aa7b;
+  --chart-tertiary: #a68b76;
+}
+.bv-frame main { min-width: 0; width: 100%; }
+.bv-frame main h1 { overflow-wrap: anywhere; }
+.bv-frame .bv-heading h1 { font-size: var(--workspace-title-size); }
+.bv-frame .bv-card { padding: var(--workspace-card-padding); border-radius: var(--radius-panel); }
+.bv-frame .bv-btn, .btn-primary { background: var(--workspace-primary); color: var(--workspace-on-primary); }
+.bv-frame .bv-sub nav a, .bv-frame .bv-sub .bv-btn { min-height: 44px; height: auto; }
+.bv-frame .bv-top .bv-icon { min-width: 44px; min-height: 44px; }
+.bv-frame .bv-sub nav { scroll-padding-inline: 12px; padding-block: 4px; }
+.bv-frame .bv-sub nav a:focus-visible { outline-offset: -3px; }
+.bv-frame .bv-top { min-width: 0; }
+.bv-frame .bv-tools { flex-shrink: 0; }
+/* Restrict expensive glass to the optional atmospheric background. */
+.bv-frame .card { background: var(--app-surface); border-color: var(--app-border); box-shadow: var(--workspace-shadow); backdrop-filter: none; }
+@media (max-width: 760px) {
+  .bv-frame .bv-top .vault-brand { font-size: 18px; }
+  .bv-frame .bv-sub { gap: 6px; }
+  .bv-frame .bv-top .bv-tools { gap: 2px; }
+}
+@media (max-width: 360px) {
+  .bv-frame .bv-top .vault-brand { font-size: 16px; }
+  .bv-frame .bv-top .bv-exit { font-size: 11px; padding-inline: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-effect-fast: 0ms; --motion-effect-default: 0ms; --motion-effect-slow: 0ms; }
+}
+
+/* Consistent first-level heading and local actions, independent of viewport. */
+.bv-frame .workspace-heading {
+  position: static; display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: var(--space-4); width: 100%; max-width: none;
+  margin: 0 0 var(--space-5); padding: 0; color: var(--app-text-strong);
+}
+.bv-frame .workspace-heading h1 {
+  margin: 0; font-size: var(--workspace-title-size); font-weight: 650;
+  line-height: 1.2; letter-spacing: -.043em;
+}
+.bv-frame .workspace-heading p,
+.bv-frame .workspace-heading > div > span {
+  display: block; margin: 5px 0 0; color: var(--app-text-muted);
+  font-size: var(--text-body); line-height: 1.5; text-transform: none; letter-spacing: normal;
+}
+.bv-frame .workspace-heading button, .bv-frame .workspace-heading .btn {
+  min-height: 44px; border-radius: var(--radius-control); font-size: var(--text-small);
+}
+
+/* Use the same selected-state accent at every navigation level. */
+.bv-frame .bv-nav a[aria-current],
+.bv-frame .bv-sub nav a[aria-current] {
+  color: var(--app-accent);
+  background: var(--app-accent-soft);
+  border-color: transparent;
+}

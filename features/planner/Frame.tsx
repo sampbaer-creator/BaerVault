@@ -105,7 +105,7 @@ function FrameNav({
       : Object.keys(routes).find((k) => routes[k] === path)) ??
     query.get("view") ??
     preferences.defaultDay;
-  const section = areas.find((a) => a.views.includes(active)) ?? areas[0];
+  const section = path === "/settings" ? undefined : areas.find((a) => a.views.includes(active)) ?? areas[0];
   const link = (v: string) =>
     routes[v]
       ? base +
@@ -130,7 +130,7 @@ function FrameNav({
             <WorkspaceLink
               showPending
               key={label}
-              aria-current={section.label === label ? "page" : undefined}
+              aria-current={section?.label === label ? "page" : undefined}
               href={link(label === "Day" ? preferences.defaultDay : views[0])}
             >
               <Icon size={18} />
@@ -155,7 +155,7 @@ function FrameNav({
           <ProfileMenu demo={demo} />
         </div>
       </header>
-      <div className="bv-sub">
+      {section && <div className="bv-sub">
         <nav aria-label="Sections">
           {section.views.map((v) => (
             <WorkspaceLink
@@ -170,7 +170,7 @@ function FrameNav({
             </WorkspaceLink>
           ))}
         </nav>
-        {section.label === "Budget" && (
+        {section?.label === "Budget" && (
           <PurchaseLink
             className="bv-btn"
             href={link("Budget") + (month ? "&" : "?") + "add=purchase"}
@@ -180,7 +180,7 @@ function FrameNav({
             <span>Purchase</span>
           </PurchaseLink>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

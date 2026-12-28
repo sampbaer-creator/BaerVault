@@ -9,8 +9,8 @@ import styles from "./SettingsWorkspace.module.css";
 export function SettingsWorkspace() {
   return (
     <div className={styles.page}>
-      <header>
-        <p>Manage display preferences, formatting, and account security.</p>
+      <header className="workspace-heading"><div><h1>Settings</h1>
+        <p>Manage display preferences, formatting, and account security.</p></div>
       </header>
       <div className={styles.layout}>
         <nav aria-label="Settings sections">

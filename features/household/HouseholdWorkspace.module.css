@@ -119,3 +119,4 @@
     margin-inline: -6px;
   }
 }
+.heading h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; }

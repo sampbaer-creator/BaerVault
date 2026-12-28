@@ -13,6 +13,7 @@ export function RecurringWorkspace({ month, upcoming = [], today = new Date().to
   const paid = items.reduce((sum, item) => sum + item.amount, 0);
   const remaining = upcoming.reduce((sum, item) => sum + item.amount, 0);
   return <div className={styles.page}>
+    <header className="workspace-heading"><div><h1>Recurring payments</h1><p>Scheduled and recorded payments for {month.month}.</p></div></header>
     <section className={styles.summary}>
       <div><strong>{money.format(remaining)}</strong><span>upcoming · includes estimates</span></div>
       <div className={styles.ring}><IconCalendarRepeat size={30} aria-hidden="true" /></div>

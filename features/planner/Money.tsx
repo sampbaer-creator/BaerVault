@@ -160,6 +160,7 @@ export function Money({
   }
   return (
     <div className="bv-plan">
+      <header className="workspace-heading"><div><h1>Money</h1><p>Income, spending and upcoming bills.</p></div></header>
       <section className="bv-card">
         <div className="bv-period">
           <div className="bv-flex">
@@ -211,7 +212,7 @@ export function Money({
                 ? "Projected after upcoming bills"
                 : "Income less expenses"}
             </p>
-            <h1>{money.format(left - earlierBills)}</h1>
+            <p className="bv-money-amount">{money.format(left - earlierBills)}</p>
             <div className="bv-track">
               <i style={{ width: (spent / denom) * 100 + "%" }} />
               <i
