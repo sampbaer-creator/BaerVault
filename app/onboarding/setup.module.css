@@ -2,17 +2,17 @@
   display: grid;
   min-height: 100dvh;
   place-items: center;
-  padding: 32px 18px;
+  padding: 32px 16px;
   background:
     radial-gradient(circle at 50% 0, rgb(126 133 215 / 25%), transparent 30rem),
     radial-gradient(circle at 8% 92%, rgb(21 80 126 / 10%), transparent 22rem),
-    #f8f8f9;
+    var(--app-surface-raised);
 }
-.page { color: var(--app-text-strong); background: radial-gradient(circle at 50% 4%, color-mix(in srgb, var(--app-accent) 16%, transparent), transparent 30rem), var(--app-background); }
-.card { border: 1px solid var(--glass-border) !important; border-radius: 18px !important; background: var(--glass-strong) !important; box-shadow: var(--shadow-glass) !important; backdrop-filter: blur(30px) saturate(155%); }
+.page { color: var(--app-text-strong); }
+.card { border: 1px solid var(--glass-border) !important; border-radius: 16px !important; background: var(--panel-glass-surface) !important; box-shadow: var(--panel-glass-shadow) !important; backdrop-filter: var(--panel-glass-blur); }
 .card {
   width: min(100%, 590px);
-  padding: clamp(28px, 6vw, 52px);
+  padding: clamp(32px, 6vw, 56px);
   border: 1px solid rgb(255 255 255 / 84%);
   border-radius: 24px;
   background: linear-gradient(
@@ -23,16 +23,16 @@
   box-shadow:
     0 28px 80px rgb(17 20 57 / 17%),
     inset 0 1px 0 #fff;
-  backdrop-filter: blur(28px) saturate(150%);
+  backdrop-filter: var(--panel-glass-blur);
 }
 .progress {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  margin-bottom: 34px;
-  color: #608fb5;
-  font-size: 11px;
+  gap: 8px;
+  margin-bottom: 32px;
+  color: var(--app-text-muted);
+  font-size: var(--type-caption);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -50,42 +50,42 @@
 }
 .progress .done,
 .progress .active {
-  color: #15507e;
+  color: var(--app-accent);
 }
 .icon {
   display: grid;
   width: 48px;
   height: 48px;
   place-items: center;
-  margin: 0 auto 18px;
-  border-radius: 14px;
-  color: white;
-  background: linear-gradient(145deg, #bc4c12, #0b3154);
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  color: var(--workspace-on-primary);
+  background: var(--workspace-primary);
   box-shadow:
     0 12px 28px rgb(17 20 57 / 22%),
     inset 0 1px 0 rgb(255 255 255 / 28%);
 }
 .eyebrow {
   margin: 0 0 8px;
-  color: #1c5c91;
-  font-size: 11px;
+  color: var(--app-accent);
+  font-size: var(--type-caption);
   font-weight: 750;
   letter-spacing: 0.1em;
   text-align: center;
   text-transform: uppercase;
 }
-.card h1 {
+.card > h1 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(34px, 7vw, 46px);
+  font-size: var(--type-display);
   font-weight: 500;
   letter-spacing: -0.04em;
   text-align: center;
 }
 .intro {
   max-width: 430px;
-  margin: 14px auto 30px;
-  color: #316e9e;
+  margin: 16px auto 32px;
+  color: var(--app-text-muted);
   line-height: 1.6;
   text-align: center;
 }
@@ -96,16 +96,16 @@
 .form > label,
 .form legend {
   margin-bottom: 8px;
-  color: #103e67;
-  font-size: 13px;
+  color: var(--app-text-strong);
+  font-size: var(--type-small);
   font-weight: 700;
 }
 .form > input {
   height: 48px;
-  padding: 0 14px;
-  border: 1px solid #deeaf3;
-  border-radius: 10px;
-  color: #07243f;
+  padding: 0 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  color: var(--app-text-strong);
   background: var(--app-surface);
   font: inherit;
 }
@@ -114,14 +114,14 @@
   outline-offset: 2px;
 }
 .form fieldset {
-  margin: 25px 0 28px;
+  margin: 24px 0 32px;
   padding: 0;
   border: 0;
 }
 .options {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 9px;
+  gap: 8px;
 }
 .options label {
   cursor: pointer;
@@ -137,21 +137,21 @@
   justify-content: center;
   gap: 4px;
   padding: 12px;
-  border: 1px solid #deeaf3;
-  border-radius: 11px;
-  background: #f8f6f2;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface-raised);
 }
 .options strong {
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 .options small {
-  color: #4880ac;
-  font-size: 11px;
+  color: var(--app-text-muted);
+  font-size: var(--type-caption);
 }
 .options input:checked + span {
   border-color: #1c5c91;
   outline: 1px solid #1c5c91;
-  background: #f8f6f2;
+  background: var(--app-surface-raised);
 }
 .options input:focus-visible + span {
   outline: 2px solid #1c5c91;
@@ -159,14 +159,14 @@
 }
 .form button {
   display: flex;
-  height: 50px;
+  height: 52px;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 12px;
-  color: white;
-  background: linear-gradient(145deg, #bc4c12, #0b3154);
+  color: var(--workspace-on-primary);
+  background: var(--workspace-primary);
   box-shadow:
     0 12px 28px rgb(17 20 57 / 22%),
     inset 0 1px 0 rgb(255 255 255 / 28%);
@@ -174,27 +174,27 @@
   font-weight: 700;
   cursor: pointer;
 }
-.card { border-color: var(--app-border) !important; background: var(--app-surface) !important; box-shadow: 0 20px 60px rgb(0 0 0 / 10%) !important; backdrop-filter: none; }
-.card h1 { font-family: inherit; font-weight: 800; }
+.card { border-color: var(--glass-rim) !important; background: var(--glass-raised) !important; box-shadow: var(--shadow-raised) !important; backdrop-filter: var(--glass-raised-blur); }
+.card > h1 { font-family: inherit; font-weight: 800; }
 .eyebrow, .progress .done, .progress .active { color: var(--app-accent); }
 .intro, .note, .progress { color: var(--app-text-muted); }
 .stepActions, .budgetForm { display: grid; gap: 12px; }
-.primaryAction, .secondaryAction, .addCategory { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
-.primaryAction { border: 0; color: #fff; background: #bc4c12; }
+.primaryAction, .secondaryAction, .addCategory { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
+.primaryAction { border: 0; color: var(--workspace-on-primary); background: var(--workspace-primary); }
 .primaryAction:disabled { opacity: .6; cursor: not-allowed; }
 .secondaryAction, .addCategory { border: 1px solid var(--app-border); color: var(--app-text-strong); background: var(--app-background); }
 .stepMessage { color: var(--money-positive); text-align: center; }
 .stepError { color: var(--money-negative); }
-.budgetRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(95px, .45fr) 44px; gap: 8px; align-items: end; }
-.budgetRow label { display: grid; gap: 5px; color: var(--app-text-muted); font-size: 12px; font-weight: 650; }
+.budgetRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, .45fr) 44px; gap: 8px; align-items: end; }
+.budgetRow label { display: grid; gap: 4px; color: var(--app-text-muted); font-size: var(--type-caption); font-weight: 650; }
 .budgetRow input { width: 100%; min-height: 44px; padding: 8px; border: 1px solid var(--app-border); border-radius: 8px; color: var(--app-text-strong); background: var(--app-background); font: inherit; }
 .budgetRow > button { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--app-border); border-radius: 8px; color: var(--money-negative); background: var(--app-background); cursor: pointer; }
-.laterLink { display: block; min-height: 44px; margin-top: 10px; padding: 12px; color: var(--app-accent); text-align: center; }
+.laterLink { display: block; min-height: 44px; margin-top: 12px; padding: 12px; color: var(--app-accent); text-align: center; }
 .card :is(button, input, a):focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
 .note {
-  margin: 17px 0 0;
-  color: #608fb5;
-  font-size: 12px;
+  margin: 16px 0 0;
+  color: var(--app-text-muted);
+  font-size: var(--type-caption);
   text-align: center;
 }
 .clerkPanel {
@@ -204,14 +204,14 @@
 }
 @media (max-width: 520px) {
   .card {
-    padding: 28px 20px;
-    border-radius: 18px;
+    padding: 24px 16px;
+    border-radius: 16px;
   }
   .options {
     grid-template-columns: 1fr;
   }
   .options span {
-    min-height: 62px;
+    min-height: 64px;
   }
 }
 @media (max-width: 520px) {
@@ -220,23 +220,22 @@
     min-height: 100dvh;
     overflow-x: clip;
     overflow-y: auto;
-    padding: max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     -webkit-overflow-scrolling: touch;
   }
   .card {
     width: 100%;
-    min-height: calc(100dvh - max(20px, env(safe-area-inset-top)) - max(36px, env(safe-area-inset-bottom)));
-    padding: 22px 14px 28px;
+    padding: 24px 12px 24px;
     border-radius: 16px;
     box-shadow: 0 12px 34px rgb(17 20 57 / 12%);
     backdrop-filter: none;
   }
-  .progress { gap: 6px; margin-bottom: 26px; }
+  .progress { gap: 8px; margin-bottom: 24px; }
   .progress i { width: clamp(12px, 5vw, 24px); }
-  .progress span { font-size: 10px; }
-  .card h1 { font-size: clamp(30px, 9vw, 38px); line-height: 1.08; }
-  .intro { margin: 12px auto 20px; font-size: 14px; line-height: 1.5; }
-  .clerkPanel { display: block; width: 100%; min-width: 0; margin-top: 18px; }
+  .progress span { font-size: var(--type-caption); }
+  .card > h1 { font-size: var(--type-display); line-height: 1.08; }
+  .intro { margin: 12px auto 16px; font-size: var(--type-small); line-height: 1.5; }
+  .clerkPanel { display: block; width: 100%; min-width: 0; margin-top: 16px; }
   .clerkPanel :global(.cl-rootBox),
   .clerkPanel :global(.cl-organizationList-root),
   .clerkPanel :global(.cl-cardBox),
@@ -252,13 +251,12 @@
 @media (max-width: 23rem) {
   .progress i { display: none; }
   .progress { justify-content: space-between; }
-  .card { padding-inline: 10px; }
+  .card { padding-inline: 8px; }
 }
 
 @media (max-height: 700px) and (max-width: 520px) {
   .progress { margin-bottom: 16px; }
-  .icon { width: 42px; height: 42px; margin-bottom: 12px; }
+  .icon { width: 44px; height: 44px; margin-bottom: 12px; }
   .eyebrow { display: none; }
   .note { margin-top: 12px; }
 }
-.page{background:var(--bv-bg)}

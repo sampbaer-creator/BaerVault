@@ -29,7 +29,7 @@ export function SpendingChart({model}: {model: DashboardViewModel}) {
       <svg viewBox="0 0 500 140" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id={gradient} x2="0" y2="1"><stop stopColor="#ff8735" stopOpacity=".44"/><stop offset="1" stopColor="#ff8735" stopOpacity="0"/></linearGradient></defs>
         {[10,51,92,132].map(h=><path key={h} d={"M0 "+h+"h500"} stroke="#ffffff20"/>)}
-        <path d={"M0 132 L500 "+y(model.planned)} stroke="#9bd9ff" strokeDasharray="6 6" strokeWidth="2"/>
+        <path d={"M0 132 L500 "+y(model.planned)} stroke="#c9e4c4" strokeDasharray="6 6" strokeWidth="2"/>
         <motion.path d={path+" L"+x(end)+" 132 Z"} fill={"url(#"+gradient+")"} initial={reduced ? false : {opacity:.5}} animate={{opacity:1}} transition={{duration:.55}}/>
         <path d={path} fill="none" stroke="#e08445" strokeWidth="2"/>
         <motion.path d={path} fill="none" stroke="#ff9349" strokeWidth="3.4" strokeLinejoin="round" initial={reduced ? false : {pathLength:.18}} animate={{pathLength:1}} transition={{duration:.65,ease:"easeOut"}}/>

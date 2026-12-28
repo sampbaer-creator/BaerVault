@@ -61,7 +61,7 @@ export function CashFlowWorkspace({ month }: { month: BudgetMonth }) {
             <ComposedChart data={activity} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--app-border)" strokeDasharray="3 5" />
               <XAxis dataKey="label" hide />
-              <YAxis width={42} axisLine={false} tickLine={false} tick={{ fill: "var(--app-text-muted)", fontSize: 10 }} tickFormatter={(value) => compactMoney.format(Number(value))}/>
+              <YAxis width={42} axisLine={false} tickLine={false} tick={{ fill: "var(--app-text-muted)", fontSize: 12 }} tickFormatter={(value) => compactMoney.format(Number(value))}/>
               <Tooltip formatter={(value, name) => [currency.format(Number(value)), name === "amount" ? "Activity" : "Running balance"]}/>
               <ReferenceLine y={0} stroke="var(--app-border-strong)" />
               <Bar dataKey="amount" radius={[5, 5, 5, 5]} maxBarSize={32} {...chartMotion}>
@@ -84,7 +84,7 @@ export function CashFlowWorkspace({ month }: { month: BudgetMonth }) {
             <ComposedChart data={categories} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--app-border)" strokeDasharray="3 5" />
               <XAxis dataKey="name" hide />
-              <YAxis width={42} axisLine={false} tickLine={false} tick={{ fill: "var(--app-text-muted)", fontSize: 10 }} tickFormatter={(value) => compactMoney.format(Number(value))}/>
+              <YAxis width={42} axisLine={false} tickLine={false} tick={{ fill: "var(--app-text-muted)", fontSize: 12 }} tickFormatter={(value) => compactMoney.format(Number(value))}/>
               <Tooltip formatter={(value, name) => [currency.format(Number(value)), name === "amount" ? "Spent" : "Planned"]}/>
               <Bar dataKey="amount" fill="var(--app-text-strong)" radius={[5, 5, 0, 0]} maxBarSize={32} {...chartMotion}/>
               <Line type="monotone" dataKey="planned" stroke="var(--app-text-muted)" strokeWidth={1.5} strokeDasharray="6 6" dot={false} {...chartMotion}/>

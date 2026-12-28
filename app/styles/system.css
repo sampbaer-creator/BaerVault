@@ -1,0 +1,479 @@
+/* BaerVault design system. Loaded last; every screen follows these six rules.
+   1. Hierarchy   one hero title, one primary action, h2 for panels, h3 for groups
+   2. Grid        spacing is a multiple of 8px, with 4px and 12px half steps
+   3. Type        only the --type-* steps below
+   4. Hero        a full-bleed landscape behind the chrome and page title
+   5. Glass       chrome, panel and raised tiers; never glass inside glass
+   6. Light       one sun, top right, that tints the page and casts each shadow
+   tests/unit/design-system.test.ts enforces 2 and 3. */
+:root {
+  --type-caption: 0.75rem; /* 12 */
+  --type-small: 0.875rem; /* 14 */
+  --type-body: 1rem; /* 16 */
+  --type-subtitle: 1.25rem; /* 20 */
+  --type-title: 1.5rem; /* 24 */
+  --type-headline: 2rem; /* 32 */
+  --type-display: 2.5rem; /* 40 */
+  --type-hero: 3.5rem; /* 56 */
+  --type-mega: 4.5rem; /* 72 */
+  --text-display: var(--type-display);
+  --text-h1: var(--type-headline);
+  --text-h2: var(--type-subtitle);
+  --text-h3: var(--type-body);
+  --text-body: var(--type-body);
+  --text-small: var(--type-small);
+  --text-label: var(--type-caption);
+  --workspace-title-size: var(--type-hero);
+  --mantine-font-size-xs: var(--type-caption);
+  --mantine-font-size-sm: var(--type-small);
+  --mantine-font-size-md: var(--type-body);
+  --mantine-font-size-lg: var(--type-subtitle);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-page: 2rem;
+  --workspace-card-padding: 24px;
+  --radius-control: 12px;
+  --radius-panel: 24px;
+
+  --app-text-muted: #545c56;
+  --bv-selected-text: #633a23;
+  --teal-0: #f4f7f2;
+  --teal-1: #e4ede5;
+  --teal-2: #d0dfd2;
+  --teal-3: #b0c9b5;
+  --teal-4: #8aab93;
+  --teal-5: #638a72;
+  --teal-6: #4b745f;
+  --teal-7: #3e6553;
+  --teal-8: #344c40;
+  --teal-9: #22352c;
+  --success: #356143;
+  --success-soft: #e4ede5;
+  --success-on-soft: #2c5038;
+  --info: #3e6553;
+  --info-soft: #e4ede5;
+  --info-on-soft: #344c40;
+
+  /* Light. Areas change the sky; everything else derives from it. */
+  --sky-high: #f6ead9;
+  --sky-low: #f6c79c;
+  --sun: #fff6d8;
+  --land: #3f5a49;
+  --hill-1: color-mix(in srgb, var(--sky-low) 82%, var(--land));
+  --hill-2: color-mix(in srgb, var(--sky-low) 62%, var(--land));
+  --hill-3: color-mix(in srgb, var(--sky-low) 42%, var(--land));
+  --hill-4: color-mix(in srgb, var(--sky-low) 20%, var(--land));
+  --ambient-key: color-mix(in srgb, var(--sky-low) 44%, transparent);
+  --ambient-fill: #cfdfcf8c;
+
+  /* Glass, from furthest back to nearest. */
+  --glass-tint: var(--app-surface);
+  --glass-chrome: color-mix(in srgb, var(--glass-tint) 58%, transparent);
+  --glass-panel: color-mix(in srgb, var(--glass-tint) 84%, transparent);
+  --glass-raised: color-mix(in srgb, var(--glass-tint) 88%, transparent);
+  --glass-chrome-blur: blur(24px) saturate(160%);
+  --glass-panel-blur: blur(16px) saturate(140%);
+  --glass-raised-blur: blur(32px) saturate(160%);
+  --glass-rim: #ffffffb3;
+  --glass-shine: #ffffffe6;
+  --glass-well: #4c5b4e14;
+  --light-contact: #3a2f1f14;
+  --light-cast: #3a2f1f2e;
+  /* The sun is up and to the right, so shadows fall down and to the left. */
+  --shadow-panel:
+    inset -1px 1px 0 var(--glass-shine), 0 1px 2px var(--light-contact),
+    -4px 16px 32px -16px var(--light-cast);
+  --shadow-raised:
+    inset -1px 1px 0 var(--glass-shine), 0 2px 8px var(--light-contact),
+    -8px 24px 48px -16px var(--light-cast);
+
+  /* Names used by the feature stylesheets. */
+  --panel-glass-surface: var(--glass-panel);
+  --panel-glass-border: var(--glass-rim);
+  --panel-glass-highlight: var(--glass-shine);
+  --panel-glass-blur: var(--glass-panel-blur);
+  --panel-glass-shadow: var(--shadow-panel);
+  --glass-surface: var(--glass-panel);
+  --glass-strong: var(--glass-raised);
+  --glass-border: var(--glass-rim);
+  --shadow-glass: var(--shadow-panel);
+  --shadow-dialog: var(--shadow-raised);
+  --workspace-shadow: var(--shadow-panel);
+  --surface-shadow: var(--shadow-panel);
+  --bv-pane: var(--glass-panel);
+  --bv-rim: var(--glass-rim);
+  --bv-shadow: var(--shadow-panel);
+  --bv-material-float: var(--light-cast);
+  --bv-material-contact: var(--light-contact);
+  --bv-bg: var(--app-background);
+}
+:root[data-theme="dark"] {
+  --app-text-muted: #bcc6bd;
+  --bv-selected-text: #f5c49f;
+  --success: #b6d5b8;
+  --success-soft: #35483d;
+  --success-on-soft: #d3e6d2;
+  --info: #b9d5b8;
+  --info-soft: #35483d;
+  --info-on-soft: #d3e6d2;
+  --sky-high: #17211f;
+  --sky-low: #5b4636;
+  --sun: #f3e3c3;
+  --land: #111a17;
+  --ambient-key: color-mix(in srgb, var(--sky-low) 52%, transparent);
+  --ambient-fill: #2b463a80;
+  --glass-rim: #ffffff1f;
+  --glass-shine: #ffffff24;
+  --glass-well: #ffffff0f;
+  --light-contact: #0000003d;
+  --light-cast: #0000008a;
+}
+@media (max-width: 760px) {
+  :root {
+    --type-headline: 1.5rem; /* 24 */
+    --type-display: 2rem; /* 32 */
+    --type-hero: 2.5rem; /* 40 */
+    --type-mega: 3rem; /* 48 */
+    --workspace-card-padding: 16px;
+    --space-page: 1rem;
+    --radius-panel: 16px;
+    --glass-panel-blur: blur(12px) saturate(140%);
+  }
+}
+
+/* Each area has its own time of day. */
+:is(.bv-frame, .bv-site, .bv-stage) {
+  --hill-1: color-mix(in srgb, var(--sky-low) 82%, var(--land));
+  --hill-2: color-mix(in srgb, var(--sky-low) 62%, var(--land));
+  --hill-3: color-mix(in srgb, var(--sky-low) 42%, var(--land));
+  --hill-4: color-mix(in srgb, var(--sky-low) 20%, var(--land));
+  --ambient-key: color-mix(in srgb, var(--sky-low) 44%, transparent);
+}
+.bv-frame:has([data-area="Health"]) {
+  --sky-high: #edf3e6;
+  --sky-low: #bcdcc0;
+  --sun: #fffbe0;
+}
+.bv-frame:has([data-area="Home"]) {
+  --sky-high: #f8e9e1;
+  --sky-low: #f0bca8;
+  --sun: #fff1de;
+}
+.bv-frame:has([data-area="Budget"]) {
+  --sky-high: #eef0e4;
+  --sky-low: #e3cd97;
+  --sun: #fffadb;
+}
+.bv-frame:has([data-area="Notes"]) {
+  --sky-high: #f0eaf0;
+  --sky-low: #d2c0da;
+  --sun: #fff3ea;
+}
+[data-theme="dark"] .bv-frame:has([data-area="Health"]) {
+  --sky-high: #14211d;
+  --sky-low: #2f5647;
+}
+[data-theme="dark"] .bv-frame:has([data-area="Home"]) {
+  --sky-high: #1f1f1f;
+  --sky-low: #63423a;
+}
+[data-theme="dark"] .bv-frame:has([data-area="Budget"]) {
+  --sky-high: #1a211b;
+  --sky-low: #524a2e;
+}
+[data-theme="dark"] .bv-frame:has([data-area="Notes"]) {
+  --sky-high: #1c1f24;
+  --sky-low: #4a4058;
+}
+
+/* Ambient light: a fixed wash below everything, brightest near the sun. */
+:root .bv-frame,
+:root .bv-site,
+:root .bv-stage {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: var(--app-background);
+}
+:is(.bv-frame, .bv-site, .bv-stage)::before {
+  content: "";
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 72% 64% at 88% 0%, var(--ambient-key), transparent),
+    radial-gradient(ellipse 64% 72% at 0% 96%, var(--ambient-fill), transparent);
+}
+
+/* Full-bleed hero. */
+:root .bv-frame > .bv-atmosphere,
+:root .bv-site > .bv-atmosphere,
+:root .bv-stage > .bv-atmosphere {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  height: 480px;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 1;
+  background: linear-gradient(var(--sky-high), var(--sky-low));
+  -webkit-mask-image: linear-gradient(#000 64%, transparent);
+  mask-image: linear-gradient(#000 64%, transparent);
+}
+:root .bv-site > .bv-atmosphere {
+  height: max(720px, 100dvh);
+}
+:root .bv-stage > .bv-atmosphere {
+  height: 100%;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.bv-landscape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The rendered material adds grain and moving light on top of the scene. */
+.bv-atmosphere::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--bv-material-image) center / cover;
+  mix-blend-mode: soft-light;
+  opacity: 0.4;
+}
+.bv-atmosphere .bv-atmosphere-canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  mix-blend-mode: soft-light;
+}
+.bv-atmosphere .bv-atmosphere-canvas[data-rendering="true"] {
+  opacity: 0.6;
+}
+/* Keeps the title readable wherever the hills fall. */
+.bv-atmosphere::after {
+  z-index: 2;
+  opacity: 1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--app-background) 72%, transparent),
+    transparent 64%
+  );
+}
+.bv-frame .bv-heading,
+.bv-frame .workspace-heading {
+  align-items: flex-end;
+  gap: 16px;
+  margin: 0 0 32px;
+  padding: 16px 0 0;
+}
+.bv-frame .bv-heading h1,
+.bv-frame .workspace-heading h1 {
+  color: var(--app-text-strong);
+  font-size: var(--type-hero);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+.bv-frame .bv-heading p,
+.bv-frame .workspace-heading p,
+.bv-frame .workspace-heading > div > span {
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--app-text-strong) 84%, transparent);
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+
+.bv-frame main {
+  padding-top: 24px;
+}
+
+/* Hierarchy below the hero. */
+.bv-frame main h2 {
+  font-size: var(--type-subtitle);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.bv-frame main h3 {
+  font-size: var(--type-body);
+  font-weight: 650;
+  line-height: 1.5;
+}
+small {
+  font-size: var(--type-caption);
+}
+
+/* Tier 1: chrome. The pane is a pseudo-element so the fixed phone tab bar
+   inside it still positions against the viewport. */
+.bv-frame .bv-chrome {
+  margin-bottom: 0;
+  padding-block: calc(16px + env(safe-area-inset-top)) 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.bv-frame .bv-chrome::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  border-bottom: 1px solid var(--glass-rim);
+  background: var(--glass-chrome);
+  box-shadow: 0 8px 24px -16px var(--light-cast);
+  backdrop-filter: var(--glass-chrome-blur);
+}
+:root .bv-frame .bv-chrome .bv-nav {
+  border-color: var(--glass-rim);
+  background: var(--glass-well);
+  box-shadow: none;
+}
+:root .bv-frame .bv-nav a[aria-current],
+:root .bv-frame .bv-sub nav a[aria-current] {
+  border-color: transparent;
+  background: var(--glass-raised);
+  color: var(--app-accent);
+  box-shadow:
+    inset -1px 1px 0 var(--glass-shine),
+    0 2px 8px var(--light-contact);
+}
+.bv-frame .bv-chrome .bv-exit,
+.bv-frame .bv-chrome .bv-tools summary {
+  background: var(--glass-well);
+}
+
+/* Tier 2: panels. */
+:root .bv-frame :is(.bv-card, .bv-week, .bv-notice, .card),
+.bv-frame .bv-loading-panel {
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--radius-panel);
+  background: var(--glass-panel);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: var(--glass-panel-blur);
+}
+.bv-frame .bv-focus {
+  border-radius: var(--radius-panel);
+}
+
+.bv-frame :is(.bv-item, .bv-money-row) {
+  background: transparent;
+  box-shadow: none;
+}
+/* Section tabs sit on the hero itself. */
+.bv-frame main > nav:first-child {
+  border-color: var(--glass-rim);
+  background: var(--glass-chrome);
+  backdrop-filter: var(--glass-chrome-blur);
+}
+
+/* Stacked panels keep one 24px rhythm. */
+.bv-frame .bv-plan > .bv-card + :is(.bv-card, .bv-columns) {
+  margin-top: 24px;
+}
+.bv-frame .bv-focus .bv-btn {
+  color: #fff;
+}
+
+/* Tier 3: whatever floats above the page. */
+:is(
+    .mantine-Drawer-content,
+    .mantine-Modal-content,
+    .mantine-Popover-dropdown,
+    .mantine-Menu-dropdown
+  ) {
+  border: 1px solid var(--glass-rim);
+  background: var(--glass-raised);
+  box-shadow: var(--shadow-raised);
+  backdrop-filter: var(--glass-raised-blur);
+}
+.mantine-Drawer-header,
+.mantine-Modal-header {
+  background: none;
+}
+:root .bv-ai-button {
+  border-color: var(--glass-rim);
+  background: var(--glass-raised);
+  box-shadow: var(--shadow-raised);
+  backdrop-filter: var(--glass-raised-blur);
+}
+
+/* One solid button per view. The section shortcut steps back to glass. */
+:root .bv-frame .bv-sub .bv-btn {
+  border: 1px solid var(--glass-rim);
+  background: var(--glass-raised);
+  color: var(--app-accent);
+  box-shadow: none;
+}
+
+@media (max-width: 960px) {
+  :root .bv-frame .bv-chrome .bv-nav {
+    background: var(--glass-raised);
+    box-shadow: var(--shadow-raised);
+    backdrop-filter: var(--glass-raised-blur);
+  }
+  :root .bv-frame .bv-nav a[aria-current] {
+    background: var(--app-accent-soft);
+    box-shadow: none;
+  }
+}
+@media (max-width: 760px) {
+  :root .bv-frame > .bv-atmosphere {
+    height: 400px;
+  }
+  /* The sun passes behind the title here, so at night it dims. */
+  [data-theme="dark"] .bv-frame .bv-landscape circle {
+    opacity: 0.32;
+  }
+  .bv-frame .bv-chrome {
+    padding-block: calc(4px + env(safe-area-inset-top)) 4px;
+  }
+  .bv-frame .bv-heading,
+  .bv-frame .workspace-heading {
+    margin-bottom: 24px;
+    padding-top: 8px;
+  }
+}
+
+/* With the hero off, or when the device asks for plain surfaces, the same
+   layout sits on solid colour. */
+:root[data-atmosphere="off"] :is(.bv-frame, .bv-site, .bv-stage)::before {
+  display: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root,
+  :root[data-theme="dark"] {
+    --glass-chrome: var(--app-surface);
+    --glass-panel: var(--app-surface);
+    --glass-raised: var(--app-surface);
+    --glass-rim: var(--app-border);
+    --glass-chrome-blur: none;
+    --glass-panel-blur: none;
+    --glass-raised-blur: none;
+  }
+  :is(.bv-frame, .bv-site, .bv-stage)::before {
+    display: none;
+  }
+}
+@media print {
+  .bv-frame .bv-chrome::before {
+    display: none;
+  }
+}

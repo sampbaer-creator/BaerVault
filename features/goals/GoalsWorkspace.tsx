@@ -15,7 +15,7 @@ import { SHELL_QUICK_ADD_EVENT, type ShellQuickAddAction } from "@/lib/helpers/s
 import { useSearchParams } from "next/navigation";
 
 const emptyDraft = { name: "", targetAmount: "", savedAmount: "", targetDate: "", monthlyContribution: "" };
-const colors = ["#125a91", "#ed762f", "#082f56", "#951b50", "#ae5a2b", "#6ca7d2"];
+const colors = ["#3e6553", "#c4703f", "#22352c", "#951b50", "#ae5a2b", "#8aa88c"];
 
 export function GoalsWorkspace({ initialGoals }: { initialGoals: SavingsGoal[] }) {
   const currency = useCurrencyFormatter();

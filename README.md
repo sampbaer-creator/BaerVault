@@ -84,4 +84,10 @@ MIT License. See [LICENSE](LICENSE).
 
 ## Atmosphere
 
-Settings → Theme → Atmosphere offers Live, Still, and Off. The decorative header stage uses one resolution-capped WebGL pass with a deterministic tileable normal, roughness and ambient-occlusion texture, a procedural high-dynamic-range sky, soft analytic shadows, plane-reflection rays, approximated subsurface transmission and atmospheric scattering, drifting motion-blurred particles, grain, and a scene-only tone/color grade. The immutable WebP stills were rendered from the same material; unsupported GPUs, reduced motion, high-contrast and reduced-transparency settings use still or plain CSS. The canvas never receives input and pauses when out of view or the tab is hidden. No new API, database, external model, or personal-data access.
+Settings → Theme → Atmosphere offers Live, Still, and Off. The full-bleed hero is a CSS-tinted landscape that every area relights. Live adds one resolution-capped WebGL pass of moving light and particles over it; Still uses a pre-rendered texture of the same material. Off removes the hero and ambient light. Reduced motion falls back to Still, and high-contrast or reduced-transparency settings switch glass to solid surfaces. The canvas never receives input and pauses when out of view or the tab is hidden. No new API, database, external model, or personal-data access.
+
+## Design system
+
+`app/styles/system.css` loads last and holds the rules every screen follows: visual hierarchy, an 8-point grid (with 4px and 12px half steps), one type scale, the full-bleed hero, three glass tiers, and ambient light. Use its `--type-*`, `--glass-*` and `--shadow-*` tokens in feature styles. `tests/unit/design-system.test.ts` fails when a font size or spacing value leaves the scale.
+
+Clerk’s sign-in, profile and household screens share the same system: colours, type and wording come from `lib/clerkAppearance.ts`, and layout from `app/styles/clerk.css`.

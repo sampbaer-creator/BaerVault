@@ -65,7 +65,7 @@
 }
 .bv-frame {
   padding-top: 0;
-  padding-inline: clamp(24px, 4.8vw, 86px);
+  padding-inline: clamp(24px, 4.8vw, 88px);
   padding-bottom: 112px;
 }
 .bv-frame > * {
@@ -75,8 +75,8 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  padding-top: calc(15px + env(safe-area-inset-top));
-  padding-bottom: 9px;
+  padding-top: calc(16px + env(safe-area-inset-top));
+  padding-bottom: 8px;
   --bv-chrome-bg: var(--app-background);
   background: var(--bv-chrome-bg);
   box-shadow:
@@ -90,12 +90,12 @@
 }
 .bv-frame .bv-top .vault-brand {
   gap: 8px;
-  font-size: 20px;
+  font-size: var(--type-subtitle);
 }
 .bv-frame .bv-top .vault-brand img {
   display: block;
-  width: 27px;
-  height: 27px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
 }
 .bv-frame .bv-top .vault-brand > span > span {
@@ -109,7 +109,7 @@
   gap: 4px;
 }
 .bv-nav a {
-  height: 42px;
+  height: 44px;
   color: var(--app-text-muted);
 }
 :root .bv-frame .bv-nav a[aria-current] {
@@ -121,10 +121,10 @@
 .bv-sub {
   margin: 12px auto 0;
   min-height: 40px;
-  gap: 10px;
+  gap: 8px;
 }
 .bv-sub nav {
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -136,7 +136,7 @@
 .bv-sub nav a {
   border: 1px solid transparent;
   border-radius: 12px;
-  padding: 0 14px;
+  padding: 0 16px;
   min-height: 40px;
   height: 40px;
   font-weight: 550;
@@ -155,16 +155,16 @@
   background: var(--app-hover);
 }
 .bv-heading {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   align-items: center;
 }
 .bv-frame .bv-heading h1 {
-  font-size: clamp(32px, 3.5vw, 44px);
+  font-size: var(--type-display);
   letter-spacing: -0.043em;
   font-weight: 650;
 }
 .bv-heading p {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .bv-frame .bv-btn {
   background: #344c40;
@@ -179,27 +179,27 @@
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   box-shadow: var(--bv-shadow);
-  border-radius: 21px;
+  border-radius: 24px;
   backdrop-filter: none;
 }
 .bv-frame .bv-card {
-  padding: 22px 24px;
+  padding: 24px 24px;
 }
 .bv-grid,
 .bv-stack {
-  gap: 18px;
+  gap: 24px;
 }
 .bv-section h2,
 .bv-plan h2 {
   letter-spacing: -0.025em;
-  font-size: 19px;
+  font-size: var(--type-subtitle);
 }
 .bv-frame .bv-week {
   padding: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 .bv-frame .bv-week button {
-  border-radius: 14px;
+  border-radius: 16px;
   max-width: 80px;
   min-height: 60px;
   font-variant-numeric: tabular-nums;
@@ -228,7 +228,7 @@
 }
 .bv-frame .bv-item:hover {
   background: var(--app-hover);
-  border-radius: 9px;
+  border-radius: 8px;
 }
 .bv-frame .bv-check {
   min-width: 44px;
@@ -236,12 +236,12 @@
   margin-left: -8px;
 }
 .bv-frame .bv-kind {
-  font-size: 11px;
-  border-radius: 6px;
-  padding: 5px 8px;
+  font-size: var(--type-caption);
+  border-radius: 8px;
+  padding: 4px 8px;
 }
 .bv-frame .bv-add {
-  margin-top: 10px;
+  margin-top: 12px;
   min-height: 44px;
   color: var(--app-accent);
   font-weight: 650;
@@ -255,7 +255,7 @@
   box-shadow: none;
 }
 .bv-frame .bv-focus {
-  border-radius: 21px;
+  border-radius: 24px;
 }
 .bv-frame .bv-focus .bv-btn {
   background: #344c40;
@@ -263,7 +263,7 @@
 .bv-global-actions {
   right: max(24px, calc((100vw - 1320px) / 2));
   bottom: max(18px, env(safe-area-inset-bottom));
-  gap: 9px;
+  gap: 8px;
 }
 .bv-ai-button,
 .bv-global-plus {
@@ -272,7 +272,7 @@
 }
 .bv-global-plus {
   width: auto;
-  padding: 0 15px;
+  padding: 0 16px;
   background: #344c40;
   color: #fff;
 }
@@ -291,22 +291,22 @@
 @media (max-width: 960px) {
   .bv-frame {
     padding-inline: 24px;
-    padding-bottom: calc(166px + env(safe-area-inset-bottom));
+    padding-bottom: calc(168px + env(safe-area-inset-bottom));
   }
   :root .bv-frame .bv-nav {
     width: min(calc(100vw - 24px), 520px);
     background: var(--app-surface);
     border-color: var(--app-border);
-    padding: 5px;
-    border-radius: 23px;
+    padding: 4px;
+    border-radius: 24px;
     bottom: calc(9px + env(safe-area-inset-bottom));
     box-shadow: 0 5px 18px var(--bv-material-float);
     backdrop-filter: none;
   }
   .bv-nav a {
-    height: 54px;
+    height: 56px;
     border-radius: 16px;
-    font-size: 11px;
+    font-size: var(--type-caption);
   }
   :root .bv-frame .bv-nav a[aria-current] {
     background: var(--app-accent-soft);
@@ -318,18 +318,18 @@
     max-width: calc(100vw - 26px);
   }
   .bv-ai-button {
-    min-height: 46px;
-    height: 46px;
+    min-height: 48px;
+    height: 48px;
     width: auto;
-    padding: 0 13px;
+    padding: 0 12px;
   }
   .bv-ai-button span {
     display: inline;
   }
   .bv-global-plus {
-    height: 46px;
-    min-height: 46px;
-    padding: 0 13px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 12px;
   }
   .bv-global-toast {
     position: absolute;
@@ -345,30 +345,30 @@
   }
   .bv-chrome {
     padding-top: calc(4px + env(safe-area-inset-top));
-    margin-bottom: 18px;
-    padding-bottom: 7px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
   }
   .bv-top {
-    min-height: 49px;
+    min-height: 52px;
   }
   .bv-frame .bv-top .vault-brand {
-    font-size: 19px;
+    font-size: var(--type-subtitle);
   }
   .bv-frame .bv-top .vault-brand img {
-    width: 23px;
-    height: 23px;
+    width: 24px;
+    height: 24px;
   }
   .bv-sub {
-    margin: 7px 0 0;
+    margin: 8px 0 0;
   }
   .bv-sub nav,
   .bv-sub nav:has(+ .bv-btn) {
-    gap: 3px;
+    gap: 4px;
   }
   .bv-sub nav a,
   .bv-sub nav:has(+ .bv-btn) a {
-    padding-inline: 10px;
-    font-size: 13px;
+    padding-inline: 8px;
+    font-size: var(--type-small);
     height: 40px;
     min-height: 40px;
   }
@@ -377,13 +377,13 @@
     margin: 0;
   }
   .bv-frame .bv-heading h1 {
-    font-size: 33px;
+    font-size: var(--type-headline);
   }
   .bv-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
-    margin-bottom: 15px;
+    margin-bottom: 16px;
   }
   .bv-heading > div:first-child {
     grid-column: 1;
@@ -396,29 +396,29 @@
   .bv-heading .bv-progress {
     display: flex;
     grid-column: 1 / -1;
-    font-size: 12px;
-    gap: 7px;
+    font-size: var(--type-caption);
+    gap: 8px;
   }
   .bv-progress div {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
   }
   .bv-progress svg {
-    width: 21px;
-    height: 21px;
-    padding: 3px;
+    width: 24px;
+    height: 24px;
+    padding: 4px;
   }
   .bv-frame .bv-card {
-    padding: 17px 18px;
-    border-radius: 19px;
+    padding: 16px 16px;
+    border-radius: 24px;
   }
   .bv-frame .bv-week {
-    padding: 5px 2px;
-    margin-bottom: 14px;
-    border-radius: 17px;
+    padding: 4px 2px;
+    margin-bottom: 12px;
+    border-radius: 16px;
   }
   .bv-frame .bv-week button {
-    min-height: 54px;
+    min-height: 56px;
   }
   .bv-week button:first-child,
   .bv-week button:last-child {
@@ -426,10 +426,10 @@
   }
   .bv-grid,
   .bv-stack {
-    gap: 14px;
+    gap: 12px;
   }
   .bv-frame .bv-item {
-    min-height: 55px;
+    min-height: 56px;
   }
   .bv-frame .bv-top .bv-icon {
     width: 38px;
@@ -449,10 +449,10 @@
   .bv-sub nav a,
   .bv-sub nav:has(+ .bv-btn) a {
     padding-inline: 8px;
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
   .bv-frame .bv-heading h1 {
-    font-size: 29px;
+    font-size: var(--type-headline);
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -482,7 +482,7 @@
 }
 .bv-meal-day {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   grid-template-columns: minmax(80px, 1fr) 3fr;
   padding-block: 12px;
   border-bottom: 1px solid var(--app-border);
@@ -490,7 +490,7 @@
 }
 .bv-meal-day > div {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .bv-meal-day button {
   text-align: left;
@@ -524,23 +524,23 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 12px;
-  padding: 14px 0;
+  padding: 16px 0;
 }
 .bv-schedule-form label,
 .bv-schedule-confirm label {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 .bv-schedule-form input,
 .bv-schedule-form select,
 .bv-schedule-confirm input {
   width: 100%;
   min-width: 0;
-  padding: 10px;
+  padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--app-surface);
   color: var(--app-text);
 }
@@ -553,33 +553,33 @@
   width: 20px;
 }
 .bv-schedule-confirm {
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--app-border);
   border-radius: 12px;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 12px 0;
 }
 .bv-schedule .bv-money-row {
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 .bv-sync-status {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 16px;
-  font-size: 13px;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: var(--type-small);
   color: var(--app-text);
   background: var(--app-surface-raised);
   border-bottom: 1px solid var(--app-border);
 }
 .bv-sync-status button {
   border: 1px solid var(--app-border);
-  border-radius: 9px;
-  padding: 6px 10px;
+  border-radius: 8px;
+  padding: 8px 12px;
   background: var(--app-surface);
   color: inherit;
 }
@@ -588,7 +588,7 @@
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .bv-note-controls input {
   flex: 1;
@@ -630,20 +630,20 @@
   margin-right: auto;
 }
 .bv-frame .bv-note-actions button {
-  padding: 5px 10px !important;
+  padding: 4px 12px !important;
   min-height: 36px;
   width: auto;
   border-radius: 8px;
 }
 .bv-focus-modes {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .bv-focus-modes button {
-  font-size: 12px;
-  padding: 6px 10px;
+  font-size: var(--type-caption);
+  padding: 8px 12px;
   border-radius: 999px;
   background: var(--app-surface);
   color: var(--app-text);
@@ -655,7 +655,7 @@
 }
 .bv-focus-history {
   margin-top: 12px;
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 .bv-focus-history ul {
   padding-left: 16px;
@@ -666,7 +666,7 @@
   background: var(--app-surface-raised);
   color: var(--app-text);
   border-radius: 12px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   padding: 8px;
   max-width: 130px;
   white-space: normal;

@@ -1,6 +1,7 @@
 "use client";
 
 import { OrganizationProfile } from "@clerk/nextjs";
+import { AfterHydration } from "@/components/shared/AfterHydration";
 import Image from "next/image";
 import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
 import type { HouseholdMember } from "@/lib/data/households";
@@ -33,7 +34,7 @@ export function HouseholdWorkspace({ members, householdName, spendByMember, mont
           <span>Clerk protected</span>
         </div>
         <div className={styles.clerk}>
-          <OrganizationProfile routing="hash" />
+          <AfterHydration><OrganizationProfile routing="hash" /></AfterHydration>
         </div>
       </section>
     </div>

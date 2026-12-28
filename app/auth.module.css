@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   gap: 24px;
-  padding: 74px 18px 32px;
+  padding: 72px 16px 32px;
   background:
     radial-gradient(
       circle at 50% 12%,
@@ -18,17 +18,17 @@
       rgb(21 80 126 / 10%),
       transparent 22rem
     ),
-    #f8f8f9;
+    var(--app-surface-raised);
 }
 .page { color: var(--app-text-strong); background: radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--app-accent) 16%, transparent), transparent 28rem), var(--app-background); }
 .brand { color: var(--app-text-strong); }
-.authCard { border: 1px solid var(--glass-border) !important; border-radius: 18px !important; background: var(--glass-strong) !important; box-shadow: var(--shadow-glass) !important; backdrop-filter: blur(30px) saturate(155%); }
+.authCard { border: 1px solid var(--glass-border) !important; border-radius: 16px !important; background: var(--panel-glass-surface) !important; box-shadow: var(--panel-glass-shadow) !important; backdrop-filter: var(--panel-glass-blur); }
 .brand {
   position: absolute;
   top: 28px;
   left: 32px;
-  color: #111439;
-  font-size: 21px;
+  color: var(--app-text-strong);
+  font-size: var(--type-subtitle);
   font-weight: 780;
   letter-spacing: -0.04em;
   text-decoration: none;
@@ -43,9 +43,9 @@
   margin-inline: auto;
 }
 .step {
-  margin: 0 0 10px;
-  color: #316e9e;
-  font-size: 11px;
+  margin: 0 0 12px;
+  color: var(--app-text-muted);
+  font-size: var(--type-caption);
   font-weight: 750;
   letter-spacing: 0.08em;
   text-align: center;
@@ -53,8 +53,8 @@
 }
 .footer {
   margin: 0;
-  color: #608fb5;
-  font-size: 12px;
+  color: var(--app-text-muted);
+  font-size: var(--type-caption);
   text-align: center;
 }
 
@@ -63,7 +63,7 @@
     justify-content: flex-start;
     overflow-x: hidden;
     overflow-y: auto;
-    padding: max(82px, calc(env(safe-area-inset-top) + 64px)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    padding: max(80px, calc(env(safe-area-inset-top) + 64px)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
 
   .brand {
@@ -115,7 +115,7 @@
   .authCard :global(.cl-formFieldInput) {
     width: 100%;
     min-width: 0;
-    font-size: 16px !important;
+    font-size: var(--type-body) !important;
   }
   .illustration { display: none; }
 }
@@ -124,13 +124,11 @@
   .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr); grid-template-rows: 1fr auto; align-content: center; justify-items: center; column-gap: clamp(2rem, 8vw, 8rem); padding-inline: clamp(2rem, 8vw, 8rem); }
   .authCard { grid-column: 1; grid-row: 1; width: min(100%, 440px); }
   .footer { grid-column: 1; grid-row: 2; }
-  .illustration { grid-column: 2; grid-row: 1 / 3; display: grid; width: 100%; min-height: 360px; place-items: center; border-radius: var(--radius-xl); background: linear-gradient(145deg, var(--teal-0), var(--app-surface-raised)); }
+  .illustration { grid-column: 2; grid-row: 1 / 3; display: grid; width: 100%; min-height: 360px; place-items: center; border-radius: var(--radius-xl); background: var(--glass-chrome); backdrop-filter: var(--glass-chrome-blur); }
   .illustration img { width: min(80%, 420px); height: auto; }
 }
-:global([data-theme="dark"]) .illustration { background: linear-gradient(145deg, var(--teal-9), var(--app-surface)); }
 
 
-.page{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#e47124 27%,transparent),transparent 56%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,#14548b 30%,transparent),transparent 65%),var(--app-background)}
-.authCard{background:var(--app-surface)!important;border-radius:26px!important}
-.page{background:var(--bv-bg)}
-.page .brand{color:var(--app-text-strong)}
+.authCard { border: 1px solid var(--glass-rim) !important; border-radius: var(--radius-panel) !important; background: var(--glass-raised) !important; box-shadow: var(--shadow-raised) !important; backdrop-filter: var(--glass-raised-blur); }
+.page .brand { color: var(--app-text-strong); }
+.page .footer { color: var(--app-text-strong); }

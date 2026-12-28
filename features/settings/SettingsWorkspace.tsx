@@ -1,6 +1,7 @@
 "use client";
 
 import { UserProfile } from "@clerk/nextjs";
+import { AfterHydration } from "@/components/shared/AfterHydration";
 import { IconShieldLock } from "@tabler/icons-react";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { InstallPwaCard } from "@/components/shared/InstallPwaCard";
@@ -32,7 +33,7 @@ export function SettingsWorkspace() {
               </div>
             </div>
             <div className={styles.clerk}>
-              <UserProfile routing="hash" />
+              <AfterHydration><UserProfile routing="hash" /></AfterHydration>
             </div>
           </section>
         </div>

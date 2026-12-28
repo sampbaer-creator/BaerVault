@@ -1,0 +1,58 @@
+/* Clerk's own screens, placed on the shared layers. Colours and type come from
+   lib/clerkAppearance.ts. Clerk injects its styles at runtime, so these rules
+   carry one extra level of specificity. */
+
+/* Embedded in a panel or card that already supplies the glass. */
+:root :is(.bv-frame, .bv-stage) .cl-rootBox:not(.cl-userButton-root) { width: 100%; min-width: 0; }
+:root :is(.bv-frame, .bv-stage) .cl-cardBox {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: none;
+}
+:root :is(.bv-frame, .bv-stage) :is(.cl-card, .cl-scrollBox, .cl-navbar, .cl-footer) {
+  border-color: var(--app-border);
+  background: transparent;
+  box-shadow: none;
+}
+:root .bv-stage .cl-card { margin: 0; }
+:root .bv-stage .cl-footer { margin-top: 0; padding-top: 0; }
+:root .bv-stage :is(.cl-headerTitle, .cl-header h1) { font-size: var(--type-title); line-height: 1.25; letter-spacing: -0.02em; }
+
+/* Profile and household managers size to their content, not a fixed modal. */
+:root .bv-frame :is(.cl-userProfile-root, .cl-organizationProfile-root) .cl-cardBox {
+  height: auto;
+  min-height: 0;
+  border: 1px solid var(--app-border);
+}
+:root .bv-frame .cl-scrollBox { border-left: 1px solid var(--app-border); border-radius: 0; }
+:root .bv-frame .cl-navbar { padding: 24px 16px; }
+:root .bv-frame .cl-navbarMobileMenuRow { border-bottom: 1px solid var(--app-border); background: transparent; }
+
+:root :is(.cl-formButtonPrimary, .cl-socialButtonsBlockButton, .cl-formFieldInput) { min-height: 44px; }
+:root .cl-formButtonPrimary { box-shadow: none; }
+
+/* Initials, matching the member list. */
+:root .cl-avatarBox { color: var(--app-accent); background: var(--app-accent-soft); }
+:root .cl-avatarBox > * { color: inherit; background: transparent; }
+
+/* The menu and dialogs Clerk opens float above the page. */
+:root .cl-userButtonPopoverCard,
+:root .cl-modalContent .cl-cardBox {
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (max-width: 47.999rem) {
+  :root .bv-frame :is(.cl-userProfile-root, .cl-organizationProfile-root) .cl-cardBox { display: flex; flex-direction: column; grid-template-columns: minmax(0, 1fr); }
+  :root .bv-frame .cl-scrollBox { width: 100%; border-left: 0; }
+  /* The panel already insets this content. */
+  :root .bv-frame :is(.cl-userProfile-root, .cl-organizationProfile-root) .cl-cardBox { border: 0; border-radius: 0; }
+  :root .bv-frame .cl-pageScrollBox { padding: 0; }
+  :root .bv-frame .cl-profilePageContent { padding: 16px 0; }
+  :root .bv-frame .cl-navbarMobileMenuRow { padding-inline: 0; }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
+import { AfterHydration } from "@/components/shared/AfterHydration";
 import { IconBuildingCommunity, IconSettings, IconUserCircle } from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
@@ -22,7 +23,7 @@ export function ProfileMenu({ demo = false }: { demo?: boolean }) {
     <div className={styles.popover}>
       <Link href={`${base}/household`} onClick={close}><IconBuildingCommunity size={18} aria-hidden="true" />Household</Link>
       <Link href={`${base}/settings`} onClick={close}><IconSettings size={18} aria-hidden="true" />Settings</Link>
-      {!demo && <div className={styles.account}><span>Account</span><UserButton /></div>}
+      {!demo && <div className={styles.account}><span>Account</span><AfterHydration><UserButton /></AfterHydration></div>}
       {demo && <Link href="/sign-up" onClick={close}>Create account</Link>}
     </div>
   </details>;

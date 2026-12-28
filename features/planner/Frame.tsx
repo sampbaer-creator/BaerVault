@@ -120,7 +120,7 @@ function FrameNav({
         a.offsetLeft - a.parentElement.offsetLeft - 12;
   }, [active]);
   return (
-    <div className="bv-chrome">
+    <div className="bv-chrome" data-area={section?.label}>
       <header className="bv-top">
         <WorkspaceLink href={demo ? "/" : "/dashboard"}>
           <BaerVaultLogo />

@@ -11,6 +11,7 @@ import "@fontsource-variable/dm-sans";
 import "./globals.css";
 import { PreferencesProvider } from "@/components/preferences/PreferencesProvider";
 import { MobileViewportRuntime } from "@/components/shared/MobileViewportRuntime";
+import { clerkAppearance, clerkLocalization } from "@/lib/clerkAppearance";
 import { PwaRuntime } from "@/components/shared/PwaRuntime";
 
 
@@ -76,7 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </Script>
         <MobileViewportRuntime />
         <PwaRuntime />
-        <ClerkProvider>
+        <ClerkProvider appearance={clerkAppearance} localization={clerkLocalization}>
           <UiProvider><PreferencesProvider>{children}</PreferencesProvider></UiProvider>
         </ClerkProvider>
       </body>

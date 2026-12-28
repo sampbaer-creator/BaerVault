@@ -42,16 +42,14 @@
 .bv-frame .bv-sub nav a:focus-visible { outline-offset: -3px; }
 .bv-frame .bv-top { min-width: 0; }
 .bv-frame .bv-tools { flex-shrink: 0; }
-/* Restrict expensive glass to the optional atmospheric background. */
-.bv-frame .card { background: var(--app-surface); border-color: var(--app-border); box-shadow: var(--workspace-shadow); backdrop-filter: none; }
 @media (max-width: 760px) {
-  .bv-frame .bv-top .vault-brand { font-size: 18px; }
-  .bv-frame .bv-sub { gap: 6px; }
+  .bv-frame .bv-top .vault-brand { font-size: var(--type-subtitle); }
+  .bv-frame .bv-sub { gap: 8px; }
   .bv-frame .bv-top .bv-tools { gap: 2px; }
 }
 @media (max-width: 360px) {
-  .bv-frame .bv-top .vault-brand { font-size: 16px; }
-  .bv-frame .bv-top .bv-exit { font-size: 11px; padding-inline: 5px; }
+  .bv-frame .bv-top .vault-brand { font-size: var(--type-body); }
+  .bv-frame .bv-top .bv-exit { font-size: var(--type-caption); padding-inline: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-effect-fast: 0ms; --motion-effect-default: 0ms; --motion-effect-slow: 0ms; }
@@ -69,7 +67,7 @@
 }
 .bv-frame .workspace-heading p,
 .bv-frame .workspace-heading > div > span {
-  display: block; margin: 5px 0 0; color: var(--app-text-muted);
+  display: block; margin: 4px 0 0; color: var(--app-text-muted);
   font-size: var(--text-body); line-height: 1.5; text-transform: none; letter-spacing: normal;
 }
 .bv-frame .workspace-heading button, .bv-frame .workspace-heading .btn {
