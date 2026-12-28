@@ -1,7 +1,7 @@
 "use client";
 import { Modal } from "@mantine/core";
 import { useState } from "react";
-import { type Entry, type PlannerMeta, types } from "./model";
+import { type Entry, type PlannerMeta, reconcileReadingChecks, types } from "./model";
 export function Editor({
   entry,
   occurrence,
@@ -38,7 +38,8 @@ export function Editor({
         className="bv-edit"
         onSubmit={(e) => {
           e.preventDefault();
-          if (item.title.trim()) save({ ...item, title: item.title.trim() });
+          if (item.title.trim())
+            save(reconcileReadingChecks({ ...item, title: item.title.trim() }));
         }}
       >
         {!entry.version && (

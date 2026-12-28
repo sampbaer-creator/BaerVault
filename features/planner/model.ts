@@ -112,6 +112,20 @@ export function blank(kind: Kind, day: string): Entry {
         : "Once",
   };
 }
+// Only logged dates can be reevaluated against a numeric goal. Keep older
+// completion checks without a retained reading (including pre-numeric history).
+export function reconcileReadingChecks(item: Entry): Entry {
+  const goal = item.metadata?.measure?.goal;
+  const readings = item.metadata?.readings;
+  if (!goal || !readings) return item;
+
+  const checks = new Set(item.checks);
+  for (const [day, value] of Object.entries(readings)) {
+    if (value >= goal) checks.add(day);
+    else checks.delete(day);
+  }
+  return { ...item, checks: [...checks] };
+}
 export function recordReading(item: Entry, day: string, value: number): Entry {
   const goal = item.metadata?.measure?.goal;
   if (
