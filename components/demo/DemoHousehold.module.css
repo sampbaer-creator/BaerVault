@@ -1,22 +1,22 @@
 .page {
-  max-width: 1180px;
+  width: 100%;
   margin: auto;
 }
 
-.banner { border: 1px solid var(--glass-border) !important; border-radius: 16px !important; background: var(--glass-surface) !important; box-shadow: var(--shadow-glass) !important; backdrop-filter: blur(30px) saturate(155%); }
-.card { border-color: var(--panel-glass-border) !important; border-radius: 16px !important; background: var(--panel-glass-surface) !important; box-shadow: var(--panel-glass-shadow) !important; backdrop-filter: var(--panel-glass-blur) !important; -webkit-backdrop-filter: var(--panel-glass-blur) !important; }
+.banner { border: 1px solid var(--glass-border) !important; border-radius: 16px !important; background: var(--panel-glass-surface) !important; box-shadow: var(--panel-glass-shadow) !important; backdrop-filter: var(--panel-glass-blur); }
+.card { border-color: var(--panel-glass-border) !important; border-radius: 16px !important; background: var(--panel-glass-surface) !important; box-shadow: var(--panel-glass-shadow) !important; backdrop-filter: var(--panel-glass-blur) !important; }
 
 .banner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 24px;
-  padding: 11px 14px;
-  border: 1px solid #deeaf3;
-  border-radius: 11px;
-  color: #15507e;
-  background: #f8f6f2;
-  font-size: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  color: var(--app-accent);
+  background: var(--app-surface-raised);
+  font-size: var(--type-caption);
 }
 
 .banner strong {
@@ -25,19 +25,19 @@
 }
 
 .page > header {
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
 .page h1 {
   margin: 0;
   color: #15243a;
-  font-size: clamp(30px, 4vw, 42px);
+  font-size: var(--type-display);
   letter-spacing: -0.04em;
 }
 
 .page > header p {
   max-width: 680px;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--app-text-muted);
   line-height: 1.6;
 }
@@ -49,16 +49,16 @@
 }
 
 .card {
-  padding: 21px;
+  padding: 24px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--app-surface);
   box-shadow: var(--app-shadow);
 }
 
 .card h2 {
   margin: 0 0 16px;
-  font-size: 17px;
+  font-size: var(--type-body);
 }
 
 .card p {
@@ -69,14 +69,14 @@
 .row {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
   padding: 12px 0;
   border-top: 1px solid var(--app-border);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .note {
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 :global(:root[data-theme="dark"]) .page :is(h1, h2, strong) {

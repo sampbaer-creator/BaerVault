@@ -1,32 +1,30 @@
 .page {
-  max-width: 1180px;
-  margin: auto;
+  width: 100%;
 }
 
 /* Refracted Vault presentation */
-.page { max-width: 1120px; margin-inline: auto; }
-.management { border: 1px solid var(--glass-border) !important; border-radius: 16px !important; background: var(--glass-surface) !important; box-shadow: var(--shadow-glass) !important; backdrop-filter: blur(30px) saturate(155%); }
-.clerk { border-radius: 14px; background: color-mix(in srgb, var(--app-surface) 90%, transparent); }
+.management { border: 1px solid var(--glass-border) !important; border-radius: 16px !important; background: var(--panel-glass-surface) !important; box-shadow: var(--panel-glass-shadow) !important; backdrop-filter: var(--panel-glass-blur); }
+.clerk { border-radius: 16px; background: color-mix(in srgb, var(--app-surface) 90%, transparent); }
 .members { margin-bottom: 24px; padding: 24px; border: 1px solid var(--app-border); border-radius: 16px; background: var(--app-surface); }
 .members ul { display: grid; gap: 4px; margin: 16px 0 0; padding: 0; list-style: none; }
 .members li { display: flex; align-items: center; gap: 12px; min-height: 68px; border-top: 1px solid var(--app-border); }
 .avatar { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; overflow: hidden; border-radius: 50%; color: var(--app-accent); background: var(--app-accent-soft); font-weight: 700; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.memberName, .memberSpend { display: grid; gap: 3px; }
-.memberName small, .memberSpend small, .note { color: var(--app-text-muted); font-size: .8rem; }
+.memberName, .memberSpend { display: grid; gap: 4px; }
+.memberName small, .memberSpend small, .note { color: var(--app-text-muted); font-size: var(--type-caption); }
 .memberSpend { margin-left: auto; text-align: right; }
 .note { margin: 12px 0 0; line-height: 1.5; }
-@media (max-width: 47.999rem) { .management { border-radius: 15px; padding: 20px 16px; } }
+@media (max-width: 47.999rem) { .management { border-radius: 16px; padding: 16px 16px; } }
 
 .page > header {
   max-width: 720px;
-  margin-bottom: 34px;
+  margin-bottom: 32px;
 }
 
 .eyebrow {
   margin: 0 0 8px;
   color: var(--app-accent);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -34,7 +32,7 @@
 
 .page h2 {
   margin: 0;
-  font-size: 36px;
+  font-size: var(--type-headline);
   letter-spacing: -0.035em;
 }
 
@@ -45,13 +43,12 @@
 }
 
 .management {
-  padding: 26px;
+  padding: 24px;
   border: 1px solid var(--glass-edge);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--glass-strong);
   box-shadow: var(--shadow-glass), inset 0 1px 0 var(--glass-highlight);
-  backdrop-filter: blur(26px) saturate(155%);
-  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  backdrop-filter: var(--panel-glass-blur);
 }
 
 .heading {
@@ -67,22 +64,22 @@
 }
 
 .heading p {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .heading > span {
   flex: 0 0 auto;
-  padding: 7px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
   color: var(--app-text-muted);
   background: var(--control-glass);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
 .clerk {
-  margin-top: 22px;
+  margin-top: 24px;
   overflow: auto;
 }
 
@@ -92,19 +89,18 @@
 
 @media (max-width: 640px) {
   .page > header {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   .page h2 {
-    font-size: 27px;
+    font-size: var(--type-title);
   }
 
   .management {
-    padding: 18px 14px;
-    border-radius: 18px;
+    padding: 16px 12px;
+    border-radius: 16px;
     background: var(--panel-glass-surface);
     box-shadow: var(--panel-glass-shadow);
     backdrop-filter: var(--panel-glass-blur);
-    -webkit-backdrop-filter: var(--panel-glass-blur);
   }
 
   .heading {
@@ -116,7 +112,7 @@
   }
 
   .clerk {
-    margin-inline: -6px;
+    margin-inline: -8px;
   }
 }
 .heading h2 { margin: 0; font-size: var(--text-h2); font-weight: 650; }

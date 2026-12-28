@@ -6,6 +6,7 @@ import { getBudgetMonth } from "@/lib/data/budgets";
 import { currentMonth } from "@/lib/helpers/monthSelection";
 import { OnboardingSteps } from "./OnboardingSteps";
 
+import { Atmosphere } from "@/features/appearance/Atmosphere";
 import styles from "./setup.module.css";
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
@@ -20,7 +21,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   }
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} bv-stage`}>
+      <Atmosphere minimal />
       <section className={styles.card}>
         <div className={styles.progress} aria-label="Step 1 of 2"><span className={styles.active}>1 of 2 · Household</span><i /><span>Budget</span></div>
         <div className={styles.icon}><IconHome size={24} /></div>

@@ -41,18 +41,6 @@
   position: relative;
   isolation: isolate;
 }
-:root:not([data-atmosphere="off"]) .bv-frame,
-:root:not([data-atmosphere="off"]) .bv-site {
-  background: var(--bv-material-back);
-}
-:root:not([data-atmosphere="off"]) .bv-frame {
-  --bv-pane: var(--bv-material-paper);
-  --bv-rim: var(--bv-material-edge);
-  --bv-shadow:
-    0 2px 7px var(--bv-material-contact),
-    0 15px 30px -18px var(--bv-material-float),
-    inset 0 1px 0 var(--bv-material-highlight);
-}
 .bv-frame > .bv-atmosphere,
 .bv-site > .bv-atmosphere {
   position: absolute;
@@ -98,38 +86,6 @@
 [data-atmosphere="off"] .bv-atmosphere {
   display: none;
 }
-:root:not([data-atmosphere="off"]) .bv-frame .bv-card,
-:root:not([data-atmosphere="off"]) .bv-frame .bv-week,
-:root:not([data-atmosphere="off"]) .bv-frame .bv-notice {
-  background:
-    linear-gradient(145deg, var(--bv-material-highlight), transparent 56%),
-    var(--bv-material-paper);
-  box-shadow: var(--bv-shadow);
-  border-color: var(--bv-material-edge);
-  /* The GPU stage has a finite height; opaque content needs no live backdrop blur. */
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-:root:not([data-atmosphere="off"]) .bv-frame .bv-item,
-:root:not([data-atmosphere="off"]) .bv-frame .bv-money-row {
-  background: color-mix(in srgb, var(--app-surface) 74%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--bv-material-highlight),
-    0 1px 2px var(--bv-material-contact);
-}
-:root:not([data-atmosphere="off"]) .bv-nav {
-  background: color-mix(in srgb, var(--app-surface) 88%, transparent);
-  box-shadow:
-    0 7px 22px var(--bv-material-float),
-    inset 0 1px 0 var(--bv-material-highlight);
-  border-color: var(--bv-material-edge);
-}
-:root:not([data-atmosphere="off"]) .bv-nav a[aria-current],
-:root:not([data-atmosphere="off"]) .bv-week button[aria-pressed="true"] {
-  box-shadow:
-    inset 0 1px 0 var(--bv-material-highlight),
-    0 3px 9px var(--bv-material-contact);
-}
 :root:not([data-atmosphere="off"]) .bv-ai-button,
 :root:not([data-atmosphere="off"]) .bv-global-plus,
 :root:not([data-atmosphere="off"]) .bv-frame .bv-btn,
@@ -169,14 +125,6 @@
   :root:not([data-atmosphere="off"])
     :is(.bv-global-plus, .bv-ai-button, .bv-quick-grid button, .bv-btn):active {
     transform: translateY(1px) scale(0.985);
-  }
-}
-@media (max-width: 760px) {
-  .bv-frame > .bv-atmosphere,
-  .bv-site > .bv-atmosphere {
-    height: min(540px, 80vh);
-    background-image: var(--bv-material-phone), var(--bv-material-gradient);
-    background-size: cover;
   }
 }
 @media (prefers-reduced-motion: reduce) {

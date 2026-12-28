@@ -8,10 +8,10 @@
 .price {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 24px;
 }
 .site header {
-  font-size: 14px;
+  font-size: var(--type-small);
   font-weight: 550;
 }
 .site header nav a {
@@ -29,16 +29,16 @@
   font-weight: 550;
 }
 .site h2 {
-  font-size: clamp(32px, 3.6vw, 55px);
+  font-size: var(--type-hero);
 }
 .site h3 {
-  font-size: clamp(26px, 3vw, 40px);
+  font-size: var(--type-display);
 }
 .site p {
-  font-size: 18px;
+  font-size: var(--type-subtitle);
   max-width: 480px;
   line-height: 1.5;
-  margin: 20px 0;
+  margin: 24px 0;
   color: var(--app-text-muted);
   letter-spacing: -0.015em;
 }
@@ -47,35 +47,35 @@
   grid-template-columns: 1fr 1.13fr;
   align-items: center;
   gap: 3%;
-  padding: clamp(50px, 5vw, 85px) 0;
+  padding: clamp(48px, 5vw, 88px) 0;
 }
 .hero h1 {
-  font-size: clamp(48px, 5.2vw, 76px);
+  font-size: var(--type-mega);
 }
 .hero h1 span {
   color: var(--app-accent);
 }
 .hero p {
-  font-size: clamp(18px, 1.5vw, 23px);
-  margin: 26px 0 32px;
+  font-size: var(--type-title);
+  margin: 24px 0 32px;
 }
 .hero > div > div a,
 .price a {
   min-height: 52px;
-  padding-inline: 22px;
-  font-size: 15px;
+  padding-inline: 24px;
+  font-size: var(--type-body);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
 }
 .hero > div > div a + a {
-  padding-inline: 10px;
+  padding-inline: 12px;
 }
 .hero small {
   display: block;
-  margin-top: 14px;
+  margin-top: 16px;
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 .sample {
   display: grid;
@@ -122,13 +122,14 @@
   width: 27%;
 }
 .lines button small {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-weight: 400;
-  font-size: 14px;
+  font-size: var(--type-small);
+  color: inherit;
 }
 .lines button i {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex: none;
   background: var(--app-border);
   border-radius: 50%;
@@ -145,7 +146,7 @@
 }
 .product,
 .faq {
-  padding: 60px 0 100px;
+  padding: 64px 0 104px;
 }
 .product h2 {
   text-align: center;
@@ -154,14 +155,14 @@
   gap: 4px;
   justify-content: center;
   flex-wrap: wrap;
-  margin: 34px 0;
+  margin: 32px 0;
 }
 .selector button {
-  font-size: 15px;
+  font-size: var(--type-body);
   gap: 8px;
   font-weight: 550;
-  border-radius: 28px;
-  padding: 14px 22px;
+  border-radius: 32px;
+  padding: 16px 24px;
 }
 .selector button[aria-pressed="true"] {
   background: var(--app-surface);
@@ -169,6 +170,8 @@
 }
 .example,
 .price {
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: var(--glass-panel-blur);
   background: var(--bv-pane);
   border: 1px solid var(--bv-rim);
   padding: 6%;
@@ -181,7 +184,7 @@
   grid-template-columns: 1fr 1fr;
 }
 .example a {
-  gap: 7px;
+  gap: 8px;
   color: var(--app-accent);
   font-weight: 650;
 }
@@ -208,11 +211,11 @@
   margin-bottom: 32px;
 }
 .faq details {
-  padding: 22px 0;
+  padding: 24px 0;
   border-bottom: 1px solid var(--app-border);
 }
 .site .faq summary {
-  font-size: 18px;
+  font-size: var(--type-subtitle);
   font-weight: 500;
   list-style: none;
 }
@@ -225,7 +228,7 @@
 }
 .faq p {
   max-width: 680px;
-  font-size: 16px;
+  font-size: var(--type-body);
 }
 @media (max-width: 850px) {
   .site header nav {
@@ -234,13 +237,13 @@
   .hero,
   .example {
     grid-template-columns: 1fr;
-    gap: 38px;
+    gap: 40px;
   }
   .hero {
-    padding: 54px 0 40px;
+    padding: 56px 0 40px;
   }
   .hero h1 {
-    font-size: clamp(46px, 9vw, 68px);
+    font-size: var(--type-mega);
     max-width: 650px;
   }
   .site header > div {
@@ -248,11 +251,11 @@
   }
   .hero > div > div a,
   .price a {
-    font-size: 14px;
-    padding-inline: 15px;
+    font-size: var(--type-small);
+    padding-inline: 16px;
   }
   .hero p {
-    margin: 18px 0;
+    margin: 16px 0;
   }
   .sample {
     max-width: 550px;
@@ -260,34 +263,34 @@
     width: 100%;
   }
   .sample button {
-    font-size: 14px;
-    min-height: 37px;
-    gap: 9px;
+    font-size: var(--type-small);
+    min-height: 40px;
+    gap: 8px;
   }
   .sample button small {
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
   .price {
     flex-direction: column;
     align-items: start;
   }
   .selector button {
-    padding: 12px 10px;
-    font-size: 13px;
-    gap: 5px;
+    padding: 12px 8px;
+    font-size: var(--type-small);
+    gap: 4px;
   }
   .product,
   .faq {
-    padding-bottom: 54px;
+    padding-bottom: 56px;
   }
   .faq {
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .site header > div > a:last-child {
     display: none;
   }
   .site footer {
-    font-size: 13px;
+    font-size: var(--type-small);
   }
 }
 
@@ -307,7 +310,7 @@
   }
   .lines button {
     padding-left: 9%;
-    font-size: 12px;
+    font-size: var(--type-caption);
   }
   .lines button i {
     width: 20px;
@@ -335,7 +338,7 @@
   justify-content: space-between;
   gap: 8px;
   border-top: 1px solid var(--app-border);
-  padding: 14px 0;
+  padding: 16px 0;
 }
 .captureSample button {
   margin-top: 12px;
@@ -346,7 +349,7 @@
 @media (max-width: 760px) {
   .captureSample {
     grid-template-columns: 1fr;
-    gap: 14px;
-    padding: 0 0 60px;
+    gap: 12px;
+    padding: 0 0 64px;
   }
 }

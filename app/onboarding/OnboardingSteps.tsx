@@ -7,6 +7,7 @@ import { IconBuildingBank, IconPlus, IconTrash } from "@tabler/icons-react";
 import { BankConnectionButton } from "@/features/accounts/BankConnectionButton";
 import { addCategoryAction, updateBudgetCategoryAction } from "@/features/budgets/actions";
 import type { MonthSelection } from "@/lib/helpers/monthSelection";
+import { Atmosphere } from "@/features/appearance/Atmosphere";
 import styles from "./setup.module.css";
 
 type CategoryDraft = { id?: string; key: string; name: string; plannedAmount: string };
@@ -46,7 +47,7 @@ export function OnboardingSteps({ step, period, existingCategories }: { step: "b
     router.push(categories.length ? "/budget?add=purchase" : "/dashboard");
     router.refresh();
   }
-  return <main className={styles.page}><section className={styles.card}>
+  return <main className={`${styles.page} bv-stage`}><Atmosphere minimal /><section className={styles.card}>
     <div className={styles.progress} aria-label="Household setup"><span>Household</span><i /><span className={styles.active}>{step === "bank" ? "Optional connection" : "Budget"}</span></div>
     {step === "bank" ? <>
       <div className={styles.icon}><IconBuildingBank size={24} aria-hidden="true" /></div>

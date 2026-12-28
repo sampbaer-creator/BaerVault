@@ -376,7 +376,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
 
   return (
     <div className={styles.budget}>
-      <header className={styles.intro}>
+      <header className={`${styles.intro} workspace-heading`}>
         <div><h1>Budget</h1><p>Plan your spending and see what is left this month.</p></div>
         <nav className={styles.monthBar} aria-label="Budget month navigation">
           <button type="button" aria-label="Previous month" disabled={initialBudget.year === 2000 && initialBudget.monthNumber === 1} onClick={() => openMonth(-1)}><IconArrowLeft size={18} aria-hidden="true" /></button>

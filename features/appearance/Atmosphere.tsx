@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePreferences } from "@/components/preferences/PreferencesProvider";
+import { Landscape } from "./Landscape";
 import {
   createMaterialMaps,
   MATERIAL_SIZE,
@@ -258,6 +259,7 @@ export function Atmosphere({ minimal = false }: { minimal?: boolean }) {
 
   return (
     <div className="bv-atmosphere" aria-hidden="true">
+      <Landscape />
       <canvas className="bv-atmosphere-canvas" ref={canvasRef} />
     </div>
   );

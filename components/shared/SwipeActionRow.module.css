@@ -23,12 +23,12 @@
     display: grid;
     min-width: 0;
     place-content: center;
-    gap: 5px;
+    gap: 4px;
     border: 0;
     color: #fff;
     background: var(--app-accent);
     font: inherit;
-    font-size: 10px;
+    font-size: var(--type-caption);
     font-weight: 720;
   }
   .actions button:last-child { background: var(--money-negative); }
@@ -57,13 +57,13 @@
     min-height: 44px;
     align-items: center;
     gap: 4px;
-    padding: 0 10px;
+    padding: 0 8px;
     border: 1px solid var(--app-border);
     border-radius: var(--radius-control);
     color: var(--app-text-strong);
     background: var(--app-surface);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--type-caption);
     font-weight: 700;
   }
   .keyboardActions button:last-child { color: var(--money-negative); }
