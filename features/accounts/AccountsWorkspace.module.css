@@ -721,3 +721,13 @@
   }
   .accountRow::before { display: none !important; }
 }
+
+/* Keep account context and named actions visible on desktop and mobile. */
+.pageHeader:global(.workspace-heading) > div { display: block; }
+.pageHeader:global(.workspace-heading) .headerActions { display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pageHeader:global(.workspace-heading) :is(.addButton,.transferButton,.connectButton) { position: static; width: auto; height: auto; min-height: 44px; overflow: visible; padding: 8px 12px; font-size: var(--text-small); border-radius: var(--radius-control); box-shadow: none !important; }
+.pageHeader:global(.workspace-heading) .addButton { background: var(--workspace-primary); color: var(--workspace-on-primary); }
+@media (max-width: 47.999rem) {
+  .pageHeader:global(.workspace-heading) { position: static; inset: auto; margin-bottom: var(--space-4); }
+  .pageHeader:global(.workspace-heading) .headerActions svg { width: 18px; height: 18px; }
+}

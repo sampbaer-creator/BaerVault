@@ -961,7 +961,8 @@ footer.bv-caption {
   border-left: 1px solid var(--app-border);
   padding: 10px 0 0 25px;
 }
-.bv-money-grid h1 {
+.bv-money-grid .bv-money-amount {
+  margin: 0;
   font-size: clamp(36px, 4vw, 58px);
   font-weight: 600;
   letter-spacing: -0.05em;

@@ -71,7 +71,7 @@ export function GoalsWorkspace({ initialGoals }: { initialGoals: SavingsGoal[] }
   }
 
   return <div className={styles.page}>
-    <div className={styles.top}><div><span className={styles.eyebrow}>Household plan</span><h2>Goals that move with your life.</h2><p>Build, fund, and revise every savings target in one place.</p></div><button className={styles.add} onClick={() => launch()}><IconPlus size={17}/>Add goal</button></div>
+    <header className={`${styles.top} workspace-heading`}><div><h1>Goals</h1><p>Track progress toward your savings targets.</p></div><button className={styles.add} onClick={() => launch()}><IconPlus size={17} aria-hidden="true"/>Add goal</button></header>
     <div className={styles.mobileGoalSummary}>
       <div><strong>{currency.format(totalSaved)}</strong><span>saved toward goals</span></div>
       <i data-animate-ring-progress style={{ "--progress": totalTarget ? `${Math.min(100, totalSaved / totalTarget * 100)}%` : "0%" } as React.CSSProperties}><b>{totalTarget ? `${Math.round(totalSaved / totalTarget * 100)}%` : "—"}</b></i>

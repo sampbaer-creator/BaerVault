@@ -426,10 +426,9 @@ export function AccountsWorkspace({
 
   return (
     <div className={styles.workspace}>
-      <header className={styles.pageHeader}>
+      <header className={`${styles.pageHeader} workspace-heading`}>
         <div>
-          <span className={styles.eyebrow}>Household accounts</span>
-          <h2>Every balance, in one calm view.</h2>
+          <h1>Accounts</h1>
           <p>Add checking, savings, cash, cards, and loans to see your complete net worth.</p>
         </div>
         <span className={styles.headerActions}>

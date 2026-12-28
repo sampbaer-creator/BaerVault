@@ -105,3 +105,13 @@
   .mobileTransaction > b { grid-column: 3; grid-row: 1 / 3; font-size: .9375rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .mobileTransaction:focus-visible, .tabs button:focus-visible { outline: 2px solid var(--app-focus); outline-offset: -2px; }
 }
+
+.intro:global(.workspace-heading), .intro:global(.workspace-heading) > div { display: flex; flex-wrap: wrap; }
+.intro:global(.workspace-heading) > div:first-child { display: block; }
+.ledgerHeaderActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.summary strong { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 47.999rem) {
+  .accountChart { display: block; }
+  .intro:global(.workspace-heading) { display: flex; }
+  .mobileTransaction > b { white-space: normal; overflow-wrap: anywhere; text-align: right; }
+}

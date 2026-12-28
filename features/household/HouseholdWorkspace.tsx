@@ -10,17 +10,16 @@ export function HouseholdWorkspace({ members, householdName, spendByMember, mont
   const money = useCurrencyFormatter();
   return (
     <div className={styles.page}>
-      <header>
-        <p className={styles.eyebrow}>Shared vault</p>
-        <h2>Household</h2>
+      <header className="workspace-heading"><div>
+        <h1>Household</h1>
         <p className={styles.intro}>
           Manage the people who share your BaerVault household. Members of this household
           see the same budgets, transactions, accounts, and holdings.
-        </p>
+        </p></div>
       </header>
 
       <section className={styles.members} aria-labelledby="household-members-title">
-        <div className={styles.heading}><div><h3 id="household-members-title">Members</h3><p>{householdName} · spending in {monthLabel}</p></div></div>
+        <div className={styles.heading}><div><h2 id="household-members-title">Members</h2><p>{householdName} · spending in {monthLabel}</p></div></div>
         <ul>{members.map((member) => <li key={member.userId}><span className={styles.avatar}>{member.imageUrl ? <Image src={member.imageUrl} alt="" width={44} height={44} /> : member.name.slice(0, 1).toUpperCase()}</span><span className={styles.memberName}><strong>{member.name}</strong><small>{member.role.replace("org:", "")}</small></span><span className={styles.memberSpend}><small>Spent this month</small><strong>{money.format(spendByMember[member.userId] ?? 0)}</strong></span></li>)}</ul>
         <p className={styles.note}>Only purchases logged by a member are attributed. Imported bank purchases may not have a creator.</p>
       </section>
@@ -28,7 +27,7 @@ export function HouseholdWorkspace({ members, householdName, spendByMember, mont
       <section className={styles.management} aria-labelledby="household-management-title">
         <div className={styles.heading}>
           <div>
-            <h3 id="household-management-title">Household management</h3>
+            <h2 id="household-management-title">Household management</h2>
             <p>Invite members, update the household name, and manage member roles.</p>
           </div>
           <span>Clerk protected</span>

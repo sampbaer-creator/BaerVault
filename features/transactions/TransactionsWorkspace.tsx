@@ -243,7 +243,7 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
   }
 
   return <div className={styles.page}>
-    <button className="bv-add" type="button" onClick={exportLedger}>Export month CSV</button>
+    <header className={`${styles.intro} workspace-heading`}><div><h1>Transactions</h1><p>Income and expenses for the selected month.</p></div><div className={styles.ledgerHeaderActions}><button className="btn btn-ghost" type="button" onClick={exportLedger}>Export CSV</button><button className="btn btn-primary" type="button" onClick={() => launch()}><IconPlus size={16} aria-hidden="true"/>Add income</button></div></header>
     {error && !open && !expenseOpen ? <p className={styles.error} role="alert">{error}</p> : null}
     {successMessage && !open && !expenseOpen ? <p className={styles.success} role="status" aria-live="polite">{successMessage}</p> : null}
     {reviewItems.length > 0 && <details className={styles.reviewPanel} aria-labelledby="review-queue-title"><summary>Imported transactions ({reviewItems.length})</summary>
@@ -257,11 +257,10 @@ export function TransactionsWorkspace({ initialMonth, selectedMonth, reviewTrans
     </details>}
     {!visibleItems.length ? <p className={styles.emptyChart} role="status">{query ? "No transactions match your search." : "No transactions yet. Add income or a budget expense to get started."}</p> : null}
     <div className={styles.mobileSearch}><IconSearch size={23} aria-hidden="true"/><input value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search" aria-label="Search transactions"/><button type="button" aria-label={`Filter transactions: ${filter}`} aria-expanded={filterOpen} aria-controls="transaction-filter-menu" onClick={()=>setFilterOpen((open)=>!open)}><Image src="/transaction-filter.png" alt="" width={22} height={22}/></button>{filterOpen&&<div className={styles.mobileFilterMenu} id="transaction-filter-menu" role="menu">{(["all","income","expenses"] as Filter[]).map((value)=><button type="button" role="menuitemradio" aria-checked={filter===value} key={value} onClick={()=>{setFilter(value);setFilterOpen(false)}}><span>{value==="all"?"All transactions":value==="income"?"Income":"Expenses"}</span>{filter===value&&<IconCheck size={17} aria-hidden="true"/>}</button>)}</div>}</div>
-    <header className={styles.intro}><div><span>Household activity</span><h2>Every dollar, in one ledger.</h2><p>Income entered here also updates your Budget and Dashboard totals.</p></div><button className="btn btn-primary" onClick={() => launch()}><IconPlus size={16}/>Add income</button></header>
     <div className={styles.summary}><Summary label="Money in" value={`+${money.format(income)}`} positive/><Summary label="Money out" value={`−${money.format(spending)}`} negative/><Summary label="Net" value={money.format(income-spending)}/></div>
     <section className={`${styles.accountChart} chart-summary card`} aria-labelledby="account-spending-title">
       <div className={styles.chartHeading}>
-        <div><span>Spending by account</span><h3 id="account-spending-title">Where this month&apos;s money came from</h3></div>
+        <div><h2 id="account-spending-title">Spending by account</h2></div>
         <strong>{money.format(spending)}</strong>
       </div>
       {accountSpending.length ? <div className={styles.accountBars}>

@@ -26,7 +26,7 @@ export function QuickAddSheet({ opened, onClose, onSubmit, draft, onChange, cate
 }) {
   const reduced = useReducedMotion();
   const mobile = useMediaQuery("(max-width: 47.999rem)");
-  return <Drawer transitionProps={{ duration: reduced ? 0 : 175, timingFunction: "cubic-bezier(.2,.8,.25,1)" }} opened={opened} onClose={busy ? () => {} : onClose} position={mobile ? "bottom" : "right"} size={mobile ? "min(650px, 94dvh)" : 440} title={editing ? "Edit purchase" : "Add purchase"} classNames={{ content: styles.drawer, body: styles.body }}>
+  return <Drawer transitionProps={{ duration: reduced ? 0 : 175, timingFunction: "cubic-bezier(.2,.8,.25,1)" }} opened={opened} onClose={busy ? () => {} : onClose} position={mobile ? "bottom" : "right"} size={mobile ? "min(650px, 94dvh)" : 440} title={editing ? "Edit purchase" : "Add purchase"} closeButtonProps={{ "aria-label": "Close purchase" }} classNames={{ content: styles.drawer, body: styles.body }}>
     <form className={styles.form} onSubmit={onSubmit}>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <label className={styles.amount}>Amount <input aria-label="Purchase amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0.00" required data-autofocus value={draft.amount} onChange={(event) => onChange({ ...draft, amount: event.target.value })} /></label>

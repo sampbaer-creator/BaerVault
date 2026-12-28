@@ -15,19 +15,20 @@ import {
   YAxis,
 } from "recharts";
 
-import { currency, totalIncome, totalSpending, type BudgetMonth } from "@/lib/demo/finance";
+import { totalIncome, totalSpending, type BudgetMonth } from "@/lib/demo/finance";
+import { dailyCashFlow } from "@/lib/helpers/cashFlow";
+import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
+import { useMemo } from "react";
 import { AnimatedNumber } from "@/components/shared/AnimatedNumber";
 import styles from "./CashFlowWorkspace.module.css";
 
-const compactMoney = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
 export function CashFlowWorkspace({ month }: { month: BudgetMonth }) {
   const reduceMotion = useReducedMotion();
+  const currency = useCurrencyFormatter();
+  const compactMoney = useMemo(() => new Intl.NumberFormat("en-US", {
+    notation: "compact", style: "currency",
+    currency: currency.resolvedOptions().currency, maximumFractionDigits: 0,
+  }), [currency]);
   const income = totalIncome(month);
   const spending = totalSpending(month);
   const net = income - spending;
@@ -40,14 +41,7 @@ export function CashFlowWorkspace({ month }: { month: BudgetMonth }) {
     .filter((category) => category.amount > 0 || category.planned > 0)
     .sort((a, b) => b.amount - a.amount);
 
-  let runningBalance = 0;
-  const activity = [
-    ...month.incomeEntries.map((entry) => ({ label: entry.source, amount: entry.amount })),
-    ...categories.filter((category) => category.amount > 0).map((category) => ({ label: category.name, amount: -category.amount })),
-  ].slice(0, 10).map((item) => {
-    runningBalance += item.amount;
-    return { ...item, balance: runningBalance };
-  });
+  const activity = dailyCashFlow(month);
   const chartMotion = {
     isAnimationActive: !reduceMotion,
     animationDuration: 800,
@@ -56,12 +50,13 @@ export function CashFlowWorkspace({ month }: { month: BudgetMonth }) {
 
   return (
     <div className={styles.page}>
+      <header className="workspace-heading"><div><h1>Cash flow</h1><p>Income and spending for {month.month}.</p></div></header>
       <section className={styles.netCard} aria-labelledby="net-cash-flow">
         <h2 id="net-cash-flow">Net income</h2>
         <span>{month.month}</span>
         <strong className={net >= 0 ? styles.positive : styles.negative}><AnimatedNumber value={net} format={currency.format}/></strong>
         <div className={styles.changePill}>{net >= 0 ? <IconArrowUpRight size={17}/> : <IconArrowDownRight size={17}/>}Current period</div>
-        <div className={styles.cashChart} aria-label={`Income ${currency.format(income)}, spending ${currency.format(spending)}`}>
+        <div className={styles.cashChart} role="img" aria-label={`Income ${currency.format(income)}, spending ${currency.format(spending)}`}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={activity} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--app-border)" strokeDasharray="3 5" />
@@ -84,9 +79,9 @@ export function CashFlowWorkspace({ month }: { month: BudgetMonth }) {
 
       <section className={styles.breakdown} aria-labelledby="spending-breakdown">
         <header><div><h2 id="spending-breakdown">Spend</h2><span>{month.month}</span></div><strong><AnimatedNumber value={spending} format={currency.format}/></strong></header>
-        <div className={styles.spendChart} aria-label="Actual category spending compared with planned amounts">
+        <div className={styles.spendChart} role="img" aria-label="Actual category spending compared with planned amounts">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={categories.slice(0, 8)} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
+            <ComposedChart data={categories} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--app-border)" strokeDasharray="3 5" />
               <XAxis dataKey="name" hide />
               <YAxis width={42} axisLine={false} tickLine={false} tick={{ fill: "var(--app-text-muted)", fontSize: 10 }} tickFormatter={(value) => compactMoney.format(Number(value))}/>

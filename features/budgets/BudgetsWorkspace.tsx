@@ -29,7 +29,6 @@ import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvid
 import {
   categoryActual,
   categoryRemaining,
-  compactCurrency,
   netSavings,
   totalIncome,
   totalPlanned,
@@ -44,6 +43,7 @@ import { budgetPacePercent, isSpendingAheadOfPace } from "@/lib/helpers/budgetPa
 import { invalidateMobileShell } from "@/lib/helpers/mobileShell";
 import { SHELL_QUICK_ADD_EVENT, type ShellQuickAddAction } from "@/lib/helpers/shellQuickAdd";
 import { offsetMonth, withMonth } from "@/lib/helpers/monthSelection";
+import { parseBudgetAmount } from "@/lib/helpers/budgetAmounts";
 import { QuickAddSheet, type QuickPurchaseDraft } from "@/components/ui/QuickAddSheet";
 
 type BudgetAccountOption = {
@@ -121,6 +121,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
   };
   const [quickDraft, setQuickDraft] = useState<QuickPurchaseDraft>({ ...emptyPurchase, date: defaultDate(), categoryId: searchParams.get("from")==="groceries" ? categories.find(c=>/grocer/i.test(c.name))?.id ?? "" : "" });
   const quickOpen = searchParams.get("add") === "purchase";
+  const categoryOpen = searchParams.get("add") === "category";
   const [editingPurchaseId, setEditingPurchaseId] = useState<string | null>(null);
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
   const linkedCategory = categories.find(c => c.id === selectedId);
@@ -148,9 +149,6 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     return () => window.removeEventListener(SHELL_QUICK_ADD_EVENT, openCategory);
   }, []);
 
-  useEffect(() => {
-    if (searchParams.get("add") === "category") queueMicrotask(() => setAddingCategory(true));
-  }, [searchParams]);
 
   const month = useMemo(() => ({ ...initialBudget, categories }), [categories, initialBudget]);
   const selected = categories.find((category) => category.id === selectedId) ?? null;
@@ -158,6 +156,10 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
   const planned = totalPlanned(month);
   const spending = totalSpending(month);
   const remaining = planned - spending;
+  const used = planned > 0 ? Math.round(spending / planned * 100) : 0;
+  const spendingBreakdown = [...categories].map(category => ({ id: category.id, name: category.name, actual: categoryActual(category) })).filter(category => category.actual > 0).sort((a, b) => b.actual - a.actual);
+  const topSpending = spendingBreakdown.slice(0, 5);
+  const otherSpending = spendingBreakdown.slice(5).reduce((sum, category) => sum + category.actual, 0);
   const savings = netSavings(month);
   const recentCategories = useMemo(() => [...categories].sort((a, b) => {
     const latest = (category: BudgetCategory) => category.purchases.reduce((date, purchase) => purchase.date > date ? purchase.date : date, "");
@@ -166,10 +168,11 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
 
   function openMonth(offset: number) {
     const target = offsetMonth({ year: initialBudget.year, month: initialBudget.monthNumber }, offset);
-    router.push(withMonth(pathname, target));
+    if (target.year >= 2000 && target.year <= 2200) router.push(withMonth(pathname, target));
   }
 
   function openCategory(category: BudgetCategory) {
+    setError("");
     setSelectedId(category.id);
     setPlannedDraft(category.plannedAmount.toString());
     setCategoryNameDraft(category.name);
@@ -192,13 +195,26 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     window.history.replaceState(null, "", pathname + (query.size ? "?" + query : ""));
   }
 
-  function updateSelected(updater: (category: BudgetCategory) => BudgetCategory) {
-    setCategories((current) => current.map((category) => category.id === selectedId ? updater(category) : category));
+  function closeCategoryForm() {
+    setAddingCategory(false);
+    setError("");
+    if (categoryOpen) closeQuickAdd();
+  }
+
+  function closeCategory() {
+    setSelectedId(null);
+    setError("");
+    if (searchParams.has("category")) {
+      const query = new URLSearchParams(searchParams.toString());
+      query.delete("category");
+      window.history.replaceState(null, "", pathname + (query.size ? "?" + query : ""));
+    }
   }
 
   async function savePurchase(category: BudgetCategory, draft: Pick<QuickPurchaseDraft, "amount" | "description" | "date" | "accountId">, editingId: string | null, quick = false) {
-    const amount = Number(draft.amount);
-    if (saving || !Number.isFinite(amount) || amount <= 0) return;
+    if (saving) return;
+    const amount = parseBudgetAmount(draft.amount, false);
+    if (amount === null) { setError("Enter a valid purchase amount."); return; }
     const description = draft.description.trim() || category.name;
     const previous = categories;
     const temporaryId = editingId ?? "pending-new-entry";
@@ -246,19 +262,28 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
   }
 
   async function savePlanned() {
-    const value = Number(plannedDraft);
-    if (value >= 0 && selected) {
-      const previous = categories; updateSelected((category) => ({ ...category, plannedAmount: value }));
-      const result = await actions.updateBudgetCategoryAction(selected.id, categoryNameDraft, value);
-      if (!result.ok) { setCategories(previous); setError(result.error); } else { refreshLedger(); }
+    if (saving || !selected) return;
+    const value = parseBudgetAmount(plannedDraft);
+    const name = categoryNameDraft.trim();
+    if (value === null || !name || name.length > 80) {
+      setError("Enter a category name and a valid planned amount.");
+      return;
     }
+    setSaving(true);
+    setError("");
+    const result = await actions.updateBudgetCategoryAction(selected.id, name, value)
+      .catch(() => ({ ok: false as const, error: "Could not save the category. Try again." }));
+    setSaving(false);
+    if (!result.ok) { setError(result.error); return; }
+    setCategories(current => current.map(category => category.id === selected.id ? { ...category, name, plannedAmount: value } : category));
     setEditingPlanned(false);
+    refreshLedger();
   }
 
   async function confirmDelete() {
-    if (!pendingDelete) return;
+    if (!pendingDelete || saving) return;
     setSaving(true); setError("");
-    const result = pendingDelete.kind === "entry" ? await actions.deleteBudgetEntryAction(pendingDelete.id) : await actions.deleteBudgetCategoryAction(pendingDelete.id);
+    const result = await (pendingDelete.kind === "entry" ? actions.deleteBudgetEntryAction(pendingDelete.id) : actions.deleteBudgetCategoryAction(pendingDelete.id)).catch(() => ({ ok: false as const, error: "Could not delete. Try again." }));
     setSaving(false);
     if (!result.ok) { setError(result.error); return; }
     if (pendingDelete.kind === "entry") setCategories((current) => current.map((category) => ({ ...category, purchases: category.purchases.filter((purchase) => purchase.id !== pendingDelete.id) })));
@@ -268,24 +293,26 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
 
   async function addCategory(event: FormEvent) {
     event.preventDefault();
-    const plannedAmount = Number(categoryDraft.plannedAmount);
-    if (!categoryDraft.name.trim() || plannedAmount < 0) return;
+    if (saving) return;
+    const plannedAmount = parseBudgetAmount(categoryDraft.plannedAmount || "0");
+    const name = categoryDraft.name.trim();
+    if (!name || name.length > 80 || plannedAmount === null) { setError("Enter a category name and a valid planned amount."); return; }
     setSaving(true); setError("");
-    const result = await actions.addCategoryAction({ year: initialBudget.year, month: initialBudget.monthNumber, name: categoryDraft.name, plannedAmount });
+    const result = await actions.addCategoryAction({ year: initialBudget.year, month: initialBudget.monthNumber, name, plannedAmount }).catch(() => ({ ok: false as const, error: "Could not add the category. Try again." }));
     setSaving(false);
     if (!result.ok) { setError(result.error); return; }
     setCategories((current) => [...current.filter((category) => category.id !== result.data.id), result.data]);
     setCategoryDraft({ name: "", plannedAmount: "" });
-    setAddingCategory(false);
+    closeCategoryForm();
     refreshLedger();
   }
 
   async function requestAdvice() {
-    if (!actions.getBudgetAdviceAction) return;
+    if (!actions.getBudgetAdviceAction || adviceLoading) return;
     setAdviceLoading(true);
     setAdviceError("");
     setAdvice(null);
-    const result = await actions.getBudgetAdviceAction({ year: initialBudget.year, month: initialBudget.monthNumber, monthsBack: historyMonths, source: reviewSource });
+    const result = await actions.getBudgetAdviceAction({ year: initialBudget.year, month: initialBudget.monthNumber, monthsBack: historyMonths, source: reviewSource }).catch(() => ({ ok: false as const, error: "Could not prepare the review. Try again." }));
     setAdviceLoading(false);
     if (!result.ok) {
       setAdviceError(result.error);
@@ -295,6 +322,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
   }
 
   async function applyAdvice(suggestion: BudgetAdvice["suggestions"][number]) {
+    if (applyingAdvice) return;
     const name = suggestion.categoryName;
     const amount = Math.round(suggestion.suggestedAmount * 100) / 100;
     let existing;
@@ -307,7 +335,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     setAdviceError("");
 
     if (existing) {
-      const result = await actions.updateBudgetCategoryAction(existing.id, existing.name, amount);
+      const result = await actions.updateBudgetCategoryAction(existing.id, existing.name, amount).catch(() => ({ ok: false as const, error: "Could not apply the suggestion. Try again." }));
       if (!result.ok) {
         setAdviceError(result.error);
       } else {
@@ -315,7 +343,7 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
         refreshLedger();
       }
     } else {
-      const result = await actions.addCategoryAction({ year: initialBudget.year, month: initialBudget.monthNumber, name, plannedAmount: amount });
+      const result = await actions.addCategoryAction({ year: initialBudget.year, month: initialBudget.monthNumber, name, plannedAmount: amount }).catch(() => ({ ok: false as const, error: "Could not apply the suggestion. Try again." }));
       if (!result.ok) {
         setAdviceError(result.error);
       } else {
@@ -334,12 +362,14 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
     const aheadOfPace = isSpendingAheadOfPace(actual, category.plannedAmount, pacePercent);
     return <SwipeActionRow key={category.id} onEdit={() => openCategory(category)} onDelete={() => setPendingDelete({kind:"category",id:category.id,label:category.name})}>
       <button className={styles.categoryRow} type="button" onClick={() => openCategory(category)} aria-haspopup="dialog" aria-expanded={selectedId === category.id}>
-      <span className={styles.categoryName}><i aria-hidden="true">{categoryEmoji(category.name)}</i><strong>{category.name}</strong><small>{category.purchases.length} {category.purchases.length === 1 ? "purchase" : "purchases"}</small></span>
-      <span className={styles.desktopValue}>{currency.format(category.plannedAmount)}</span>
-      <span className={styles.desktopValue}>{currency.format(actual)}</span>
-      <span className={`${styles.desktopValue} ${variance < 0 ? styles.over : ""}`}>{variance < 0 ? "−" : ""}{currency.format(Math.abs(variance))}</span>
-      <span className={styles.mobileProgress}><span><strong>{currency.format(actual)}</strong><em>{compactCurrency.format(category.plannedAmount)}</em></span><small className={variance < 0 ? styles.over : ""}>{variance < 0 ? `${currency.format(Math.abs(variance))} over` : `${currency.format(variance)} remaining`}</small><i className={styles.progressTrack} role="progressbar" aria-label={`${category.name} budget used`} aria-valuemin={0} aria-valuemax={category.plannedAmount} aria-valuenow={actual}><b data-animate-progress style={{ width: `${percent}%` }} />{pacePercent !== null && <span className={styles.paceMarker} style={{ left: `${pacePercent}%` }} aria-hidden="true" />}</i>{aheadOfPace && <em className={styles.paceWarning}>Spending faster than usual</em>}</span>
-      <IconChevronRight className={styles.rowChevron} size={17} aria-hidden="true" />
+        <span className={styles.categoryName}><i aria-hidden="true">{categoryEmoji(category.name)}</i><span><strong>{category.name}</strong><small>{category.purchases.length} {category.purchases.length === 1 ? "purchase" : "purchases"}</small></span></span>
+        <span className={styles.categoryProgress}>
+          <span className={styles.progressTrack} aria-hidden="true" data-over={variance < 0}><b style={{ width: `${category.plannedAmount > 0 ? percent : actual > 0 ? 100 : 0}%` }} />{pacePercent !== null && category.plannedAmount > 0 && <span className={styles.paceMarker} style={{ left: `${pacePercent}%` }} />}</span>
+          <span className={styles.progressStatus} data-over={variance < 0}>{variance < 0 ? `${currency.format(Math.abs(variance))} over` : `${currency.format(variance)} remaining`}{aheadOfPace && <small className={styles.paceWarning}>Ahead of usual pace</small>}</span>
+        </span>
+        <span className={styles.categoryAmount}><small>Spent</small><strong>{currency.format(actual)}</strong></span>
+        <span className={styles.categoryAmount}><small>Planned</small><strong>{currency.format(category.plannedAmount)}</strong></span>
+        <IconChevronRight className={styles.rowChevron} size={18} aria-hidden="true" />
       </button>
     </SwipeActionRow>;
   }
@@ -347,18 +377,26 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
   return (
     <div className={styles.budget}>
       <header className={styles.intro}>
-        <div><p className={styles.eyebrow}>Monthly plan</p><h2>{initialBudget.month} budget</h2><p>Plan the month, then add purchases where they belong.</p></div>
+        <div><h1>Budget</h1><p>Plan your spending and see what is left this month.</p></div>
+        <nav className={styles.monthBar} aria-label="Budget month navigation">
+          <button type="button" aria-label="Previous month" disabled={initialBudget.year === 2000 && initialBudget.monthNumber === 1} onClick={() => openMonth(-1)}><IconArrowLeft size={18} aria-hidden="true" /></button>
+          <strong>{initialBudget.month}</strong>
+          <button type="button" aria-label="Next month" disabled={initialBudget.year === 2200 && initialBudget.monthNumber === 12} onClick={() => openMonth(1)}><IconArrowRight size={18} aria-hidden="true" /></button>
+        </nav>
       </header>
-
-      <section className={styles.monthBar} aria-label="Budget month navigation">
-        <button type="button" aria-label="Previous month" onClick={() => openMonth(-1)}><IconArrowLeft size={18} /></button>
-        <strong>{initialBudget.month}</strong>
-        <button type="button" aria-label="Next month" onClick={() => openMonth(1)}><IconArrowRight size={18} /></button>
-      </section>
-      <section className={styles.mobileBudgetSummary} aria-label={`${initialBudget.month} budget summary`}>
-        <div><strong>{currency.format(spending)}</strong><span>spent in {initialBudget.month.split(" ")[0]}</span></div>
-        <div className={styles.mobileBudgetRing} data-animate-ring-percent style={{"--used":`${planned?Math.min(spending/planned*100,100):0}%`} as React.CSSProperties}>{planned > 0 ? Math.round(spending/planned*100)+"%" : "—"}</div>
-        <div><strong>{currency.format(planned)}</strong><span>total budget</span></div>
+      <section className={styles.summary} aria-labelledby="budget-summary-title">
+        <div className={styles.summaryLead}>
+          <span id="budget-summary-title">Budget remaining</span>
+          <strong className={remaining < 0 ? styles.over : ""}>{currency.format(remaining)}</strong>
+          <small>{remaining < 0 ? "Over your planned budget" : planned > 0 ? `${used}% of plan spent` : "No spending limit set"}</small>
+          <div className={styles.summaryTrack} aria-hidden="true" data-over={remaining < 0}><b style={{ width: `${planned > 0 ? Math.min(used, 100) : spending > 0 ? 100 : 0}%` }} /></div>
+        </div>
+        <dl className={styles.summaryRail}>
+          <div><dt>Planned</dt><dd>{currency.format(planned)}</dd></div>
+          <div><dt>Spent</dt><dd>{currency.format(spending)}</dd></div>
+          <div><dt>Income</dt><dd>{currency.format(income)}</dd></div>
+          <div><dt>Income less spending</dt><dd className={savings < 0 ? styles.over : ""}>{currency.format(savings)}</dd></div>
+        </dl>
       </section>
 
       {error && <p className={styles.formError} role="alert">{error}</p>}
@@ -371,9 +409,9 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
       {actions.getBudgetAdviceAction && adviceError && <p className={styles.formError} role="alert">{adviceError}</p>}
 
       {actions.getBudgetAdviceAction && advice && <section className={styles.advicePanel} aria-labelledby="budget-advice-title">
-        <div className={styles.adviceHeading}><div><span className={styles.adviceEyebrow}>{advice.review?.source === "bank" ? "Bank spending forecast" : "Spending forecast"}</span><h3 id="budget-advice-title">A practical starting point for {initialBudget.month}</h3></div><span className={styles.confidence}>Confidence: {advice.confidence}</span></div>
+        <div className={styles.adviceHeading}><div><span className={styles.adviceEyebrow}>{advice.review?.source === "bank" ? "Bank spending forecast" : "Spending forecast"}</span><h2 id="budget-advice-title">A practical starting point for {initialBudget.month}</h2></div><span className={styles.confidence}>Confidence: {advice.confidence}</span></div>
         {advice.review && <p>{advice.review.source === "bank" ? "Bank history review (estimated)" : "Ledger review"}: {advice.review.start} to {advice.review.end} (exclusive). {advice.review.monthsRecorded} of {advice.review.monthsRequested} months recorded; {advice.review.transactionCount} {advice.review.source === "bank" ? "posted outflows with estimated total" : "purchases totaling"} {currency.format(advice.review.total)}. Missing months are not treated as zero spending.</p>}
-        {advice.insights && advice.insights.length > 0 && <div><h4>Spending insights</h4><ul>{advice.insights.map((insight, index) => <li key={index}>{insight}</li>)}</ul></div>}
+        {advice.insights && advice.insights.length > 0 && <div><h3>Spending insights</h3><ul>{advice.insights.map((insight, index) => <li key={index}>{insight}</li>)}</ul></div>}
         <p className={styles.adviceTip}>{advice.overallTip}</p>
         {advice.suggestions.length > 0 ? <div className={styles.adviceSuggestions}>{advice.suggestions.map((suggestion) => {
           const existing = categories.find((category) => category.name === suggestion.categoryName);
@@ -383,30 +421,20 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
         <p className={styles.adviceDisclaimer}>Statistical estimates can be inaccurate. Review each amount before applying; each Apply saves only the planned budget for that category.</p>
       </section>}
 
-      <section className={`${styles.summary} chart-summary card`} aria-labelledby="budget-summary-title">
-        <div className={styles.summaryLead}><span id="budget-summary-title">Available after spending</span><strong>{currency.format(savings)}</strong><small>{currency.format(income)} income this month</small></div>
-        <div className={styles.summaryRail}>
-          <div><span>Planned</span><strong>{currency.format(planned)}</strong></div>
-          <div><span>Actual</span><strong>{currency.format(spending)}</strong></div>
-          <div><span>Budget remaining</span><strong>{currency.format(remaining)}</strong></div>
-        </div>
-      </section>
-
       <div className={styles.referenceGrid}>
-      <section className={`${styles.sheet} card`} aria-labelledby="categories-title">
-        <div className={styles.sheetHeading}><div><h3 id="categories-title">Spending plan</h3><p>Select a category to see purchases or edit its limit.</p></div><div className={styles.headingActions}><button type="button" onClick={() => setAddingCategory(true)}><IconPlus size={16} />Add category</button></div></div>
-        <div className={styles.tableHeader} aria-hidden="true"><span>Category</span><span>Budget / projected</span><span>Actual</span><span>Remaining / variance</span><span /></div>
-        <div className={styles.rows}>
-          <div className={styles.mobileTableHeader}><span>Category</span><span>Spent</span><span>Budget</span></div>
-          {!categories.length && <div className={styles.emptyState}>No budget categories yet. Add your first category to start planning this month.</div>}
-          {categories.map(renderCategory)}
-        </div>
-      </section>
+        <section className={styles.sheet} aria-labelledby="categories-title">
+          <div className={styles.sheetHeading}><div><h2 id="categories-title">Spending plan</h2><p>Open a category to edit its limit or see purchases.</p></div><button type="button" className={styles.secondaryButton} onClick={() => { setError(""); setAddingCategory(true); }}><IconPlus size={18} aria-hidden="true" />Add category</button></div>
+          <div className={styles.rows}>
+            {!categories.length && <div className={styles.emptyState}>No budget categories yet. Add your first category to start planning this month.</div>}
+            {categories.map(renderCategory)}
+          </div>
+        </section>
 
-      <aside className={styles.budgetAside}>
-        <section className={`${styles.allocationPanel} card chart-summary`}><h3>Where it goes</h3><div className={styles.allocationRing} data-animate-ring-percent style={{ "--used": `${planned ? Math.min(spending / planned * 100, 100) : 0}%` } as React.CSSProperties}><div><strong>{currency.format(spending)}</strong><span>spent</span></div></div><div className={styles.allocationLegend}>{categories.slice(0, 4).map((category) => <div key={category.id}><i /><span>{category.name}</span><strong>{currency.format(categoryActual(category))}</strong></div>)}</div></section>
-        <section className={`${styles.remainingPanel} card`}><span>Left to spend</span><strong>{currency.format(remaining)}</strong><p>{remaining >= 0 ? "Your plan is on pace for this month." : "Review categories currently over budget."}</p></section>
-      </aside>
+        <aside className={styles.allocationPanel} aria-labelledby="spending-breakdown-title">
+          <h2 id="spending-breakdown-title">Where it goes</h2>
+          <p>Spending by category</p>
+          {spending > 0 ? <ul className={styles.allocationLegend}>{[...topSpending, ...(otherSpending > 0 ? [{id: "other-spending", name: "Other categories", actual: otherSpending}] : [])].map(category => <li key={category.id}><div><span>{category.name}</span><strong>{currency.format(category.actual)}</strong></div><span className={styles.breakdownTrack} aria-hidden="true"><b style={{ width: `${category.actual / spending * 100}%` }} /></span></li>)}</ul> : <p className={styles.emptyState}>No spending recorded this month.</p>}
+        </aside>
       </div>
 
       {actions.getBudgetAdviceAction && <details className={styles.advicePanel} aria-label="Monthly spending review"><summary>Monthly review & forecasts</summary>
@@ -424,20 +452,21 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
         <button type="button" className={styles.primaryButton} onClick={requestAdvice} disabled={adviceLoading}>{adviceLoading ? "Preparing review..." : "Review spending"}</button>
       </details>}
       {undoId && <div className="vault-toast" role="status">Purchase saved <button disabled={saving} onClick={() => undoPurchase(undoId)}>Undo</button><button aria-label="Dismiss" onClick={() => setUndoId(null)}>×</button></div>}
-      <QuickAddSheet opened={quickOpen || showPurchaseForm} onClose={() => { setShowPurchaseForm(false); setEditingPurchaseId(null); setQuickDraft({ ...emptyPurchase, date: defaultDate(), categoryId: "" }); closeQuickAdd(); }} onSubmit={submitQuickPurchase} draft={quickDraft} onChange={setQuickDraft} categories={recentCategories.map(({ id, name }) => ({ id, label: name }))} accounts={accounts.map(({ id, name }) => ({ id, label: name }))} secondary={[
-        { label: "Add income", href: `${pathname.startsWith("/demo") ? "/demo" : ""}/transactions?add=income` },
+      <QuickAddSheet opened={quickOpen || showPurchaseForm} onClose={() => { setError(""); setShowPurchaseForm(false); setEditingPurchaseId(null); setQuickDraft({ ...emptyPurchase, date: defaultDate(), categoryId: "" }); closeQuickAdd(); }} onSubmit={submitQuickPurchase} draft={quickDraft} onChange={setQuickDraft} categories={recentCategories.map(({ id, name }) => ({ id, label: name }))} accounts={accounts.map(({ id, name }) => ({ id, label: name }))} secondary={[
+        { label: "Add income", href: withMonth(`${pathname.startsWith("/demo") ? "/demo" : ""}/transactions?add=income`, {year: initialBudget.year, month: initialBudget.monthNumber}) },
         { label: "Transfer", href: `${accountsPath}?add=account-transfer` },
         { label: "Add account", href: `${accountsPath}?add=account` },
         { label: "Add goal", href: `${accountsPath}?tab=goals&add=goal` },
-        { label: "Add category", href: `${pathname}?add=category` },
+        { label: "Add category", href: withMonth(`${pathname}?add=category`, {year: initialBudget.year, month: initialBudget.monthNumber}) },
       ]} busy={saving} error={error} editing={Boolean(editingPurchaseId)} />
 
-      <Drawer opened={Boolean(selected)} onClose={() => setSelectedId(null)} position={isMobile ? "bottom" : "right"} size={isMobile ? "88%" : 440} radius={isMobile ? "18px 18px 0 0" : 0} title={selected?.name} classNames={{ content: styles.drawer, header: styles.drawerHeader, body: styles.drawerBody, title: styles.drawerTitle }}>
+      <Drawer opened={Boolean(selected)} onClose={saving ? () => {} : closeCategory} position={isMobile ? "bottom" : "right"} size={isMobile ? "88%" : 440} radius={isMobile ? "18px 18px 0 0" : 0} title={selected?.name} closeButtonProps={{ "aria-label": "Close category" }} classNames={{ content: styles.drawer, header: styles.drawerHeader, body: styles.drawerBody, title: styles.drawerTitle }}>
         {selected && <div className={styles.categoryDetail}>
-          <label className={styles.categoryForm}>Category name<input value={categoryNameDraft} onChange={(event)=>setCategoryNameDraft(event.target.value)} /></label>
-          <button type="button" className={styles.primaryButton} onClick={() => void savePlanned()}>Save category changes</button>
+          {error && <p className={styles.formError} role="alert">{error}</p>}
+          <label className={styles.categoryForm}>Category name<input required maxLength={80} value={categoryNameDraft} onChange={(event)=>setCategoryNameDraft(event.target.value)} /></label>
+          <button type="button" className={styles.primaryButton} disabled={saving} onClick={() => void savePlanned()}>Save category changes</button>
           <div className={styles.detailTotals}>
-            <div><span>Budget</span>{editingPlanned ? <div className={styles.inlineEdit}><span>$</span><input aria-label="Planned budget amount" inputMode="decimal" value={plannedDraft} onChange={(e) => setPlannedDraft(e.target.value)} autoFocus /><button type="button" onClick={savePlanned} aria-label="Save planned amount"><IconCheck size={17} /></button></div> : <button type="button" onClick={() => setEditingPlanned(true)}>{currency.format(selected.plannedAmount)}<IconEdit size={14} /></button>}</div>
+            <div><span>Budget</span>{editingPlanned ? <div className={styles.inlineEdit}><span>{currency.formatToParts(0).find(part => part.type === "currency")?.value}</span><input aria-label="Planned budget amount" inputMode="decimal" value={plannedDraft} onChange={(e) => setPlannedDraft(e.target.value)} autoFocus /><button type="button" onClick={savePlanned} disabled={saving} aria-label="Save planned amount"><IconCheck size={17} /></button></div> : <button type="button" onClick={() => setEditingPlanned(true)}>{currency.format(selected.plannedAmount)}<IconEdit size={14} /></button>}</div>
             <div><span>Actual</span><strong>{currency.format(categoryActual(selected))}</strong></div>
             <div><span>Remaining</span><strong className={categoryRemaining(selected) < 0 ? styles.over : ""}>{currency.format(categoryRemaining(selected))}</strong></div>
           </div>
@@ -450,21 +479,22 @@ export function BudgetsWorkspace({ initialBudget, accounts = [], actions=realAct
         </div>}
       </Drawer>
 
-      <Drawer opened={addingCategory} onClose={() => setAddingCategory(false)} position={isMobile ? "bottom" : "right"} size={isMobile ? "auto" : 400} radius={isMobile ? "18px 18px 0 0" : 0} title="Add category" classNames={{ content: styles.drawer, header: styles.drawerHeader, body: styles.drawerBody, title: styles.drawerTitle }}>
+      <Drawer opened={addingCategory || categoryOpen} onClose={saving ? () => {} : closeCategoryForm} position={isMobile ? "bottom" : "right"} size={isMobile ? "auto" : 400} radius={isMobile ? "18px 18px 0 0" : 0} title="Add category" closeButtonProps={{ "aria-label": "Close add category" }} classNames={{ content: styles.drawer, header: styles.drawerHeader, body: styles.drawerBody, title: styles.drawerTitle }}>
         <form className={styles.categoryForm} onSubmit={addCategory}>
-          <label>Category name<input required placeholder="e.g. Subscriptions" value={categoryDraft.name} onChange={(e) => setCategoryDraft({ ...categoryDraft, name: e.target.value })} autoFocus /></label>
+          {error && <p className={styles.formError} role="alert">{error}</p>}
+          <label>Category name<input required maxLength={80} placeholder="e.g. Subscriptions" value={categoryDraft.name} onChange={(e) => setCategoryDraft({ ...categoryDraft, name: e.target.value })} autoFocus /></label>
           <div className={styles.categorySuggestions}>
             {popularCategoryGroups.flatMap((group) => group.categories).map((category) => (
-              <button type="button" key={category} className={styles.categoryChip} data-active={categoryDraft.name === category} onClick={() => setCategoryDraft({ ...categoryDraft, name: category })}>
+              <button type="button" key={category} className={styles.categoryChip} aria-pressed={categoryDraft.name === category} onClick={() => setCategoryDraft({ ...categoryDraft, name: category })}>
                 <i aria-hidden="true">{categoryEmoji(category)}</i>{category}
               </button>
             ))}
           </div>
-          <label>Planned amount<div className={styles.simpleAmount}><span>$</span><input inputMode="decimal" placeholder="0.00" value={categoryDraft.plannedAmount} onChange={(e) => setCategoryDraft({ ...categoryDraft, plannedAmount: e.target.value })} /></div></label>
+          <label>Planned amount<div className={styles.simpleAmount}><span>{currency.formatToParts(0).find(part => part.type === "currency")?.value}</span><input inputMode="decimal" placeholder="0.00" value={categoryDraft.plannedAmount} onChange={(e) => setCategoryDraft({ ...categoryDraft, plannedAmount: e.target.value })} /></div></label>
           <button className={styles.primaryButton} type="submit" disabled={saving}>{saving ? "Saving…" : "Add category"}</button>
         </form>
       </Drawer>
-      <ConfirmDialog opened={Boolean(pendingDelete)} title={`Delete ${pendingDelete?.label ?? "record"}?`} description={pendingDelete?.kind==="category"?"This permanently deletes the category and every spending entry inside it.":"This permanently deletes this spending entry."} confirmLabel={pendingDelete?.kind==="category"?"Delete category":"Delete entry"} busy={saving} onCancel={()=>setPendingDelete(null)} onConfirm={confirmDelete}/>
+      <ConfirmDialog opened={Boolean(pendingDelete)} title={`Delete ${pendingDelete?.label ?? "record"}?`} description={pendingDelete?.kind==="category"?"This permanently deletes the category and every spending entry inside it.":"This permanently deletes this spending entry."} confirmLabel={pendingDelete?.kind==="category"?"Delete category":"Delete entry"} busy={saving} error={error} onCancel={()=>{setPendingDelete(null);setError("");}} onConfirm={confirmDelete}/>
     </div>
   );
 }
