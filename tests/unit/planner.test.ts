@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  blank,
   dateOf,
+  recordReading,
+  reconcileReadingChecks,
   parseLine,
   shift,
   occurs,
@@ -60,4 +63,58 @@ test("quick capture previews local dates and explicitly shared groceries", () =>
     "Friday at 9 am",
   );
   assert.equal(parseLine("Lunch Friday at 12 pm", demoDay).clock, "12:00");
+});
+
+test("raising and lowering a numeric goal reconciles every logged date without changing readings", () => {
+  const routine = {
+    ...blank("Habit", "2026-12-24"),
+    title: "Read",
+    checks: ["2026-12-24"], // Historical completion without a retained reading.
+    metadata: { measure: { goal: 20, unit: "pages" } },
+  };
+  const logged = recordReading(
+    recordReading(recordReading(routine, "2026-12-25", 20), "2026-12-26", 12),
+    "2026-12-27",
+    30,
+  );
+  assert.deepEqual(logged.checks, ["2026-12-24", "2026-12-25", "2026-12-27"]);
+
+  const raised = reconcileReadingChecks({
+    ...logged,
+    metadata: { ...logged.metadata, measure: { goal: 30, unit: "pages" } },
+  });
+  assert.deepEqual(raised.checks, ["2026-12-24", "2026-12-27"]);
+  assert.deepEqual(raised.metadata?.readings, logged.metadata?.readings);
+
+  const lowered = reconcileReadingChecks({
+    ...raised,
+    metadata: { ...raised.metadata, measure: { goal: 12, unit: "pages" } },
+  });
+  assert.deepEqual([...lowered.checks].sort(), [
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+  ]);
+  assert.deepEqual(lowered.metadata?.readings, logged.metadata?.readings);
+  assert.deepEqual(logged.checks, ["2026-12-24", "2026-12-25", "2026-12-27"]);
+  assert.deepEqual(reconcileReadingChecks(lowered), lowered);
+});
+
+test("reconciling checks preserves routines without numeric goals or readings", () => {
+  const routine = {
+    ...blank("Care", "2026-12-24"),
+    checks: ["2026-12-24"],
+  };
+  const noGoal = {
+    ...routine,
+    metadata: { readings: { "2026-12-24": 0 } },
+  };
+  const noReadings = {
+    ...routine,
+    metadata: { measure: { goal: 20, unit: "count" } },
+  };
+  assert.deepEqual(reconcileReadingChecks(routine), routine);
+  assert.deepEqual(reconcileReadingChecks(noGoal), noGoal);
+  assert.deepEqual(reconcileReadingChecks(noReadings), noReadings);
 });
