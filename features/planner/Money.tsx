@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   IconArrowUpRight,
@@ -24,6 +25,15 @@ import { calendarCash, cashPeriod } from "./cash";
 import { Schedule, useDemoSchedule } from "./Schedule";
 import type { Commitment } from "./schedule-model";
 import { dateOf, shift } from "./model";
+
+const Flow = dynamic(() => import("./Flow"), {
+  ssr: false,
+  loading: () => (
+    <div className="bv-card" role="status">
+      Loading chart…
+    </div>
+  ),
+});
 
 type Line = {
   id: string;
@@ -75,6 +85,12 @@ export function Money({
   const query = monthQuery(period);
   const tx = base + "/transactions?" + query;
   const plan = base + "/budget?" + query;
+  const cash = cashPeriod(
+    calendarCash(budget, upcoming, today, scheduled ?? []),
+    from,
+    until,
+    today,
+  );
   const {
     spending: expenses,
     bills,
@@ -87,12 +103,7 @@ export function Money({
     expectedIncome,
     nextPayday,
     billsBeforePayday,
-  } = cashPeriod(
-    calendarCash(budget, upcoming, today, scheduled ?? []),
-    from,
-    until,
-    today,
-  );
+  } = cash;
   const earlierBills =
     today >= from && today <= until
       ? (scheduled ?? [])
@@ -160,7 +171,12 @@ export function Money({
   }
   return (
     <div className="bv-plan">
-      <header className="workspace-heading"><div><h1>Money</h1><p>Income, spending and upcoming bills.</p></div></header>
+      <header className="workspace-heading">
+        <div>
+          <h1>Money</h1>
+          <p>Income, spending and upcoming bills.</p>
+        </div>
+      </header>
       <section className="bv-card">
         <div className="bv-period">
           <div className="bv-flex">
@@ -212,7 +228,9 @@ export function Money({
                 ? "Projected after upcoming bills"
                 : "Income less expenses"}
             </p>
-            <p className="bv-money-amount">{money.format(left - earlierBills)}</p>
+            <p className="bv-money-amount">
+              {money.format(left - earlierBills)}
+            </p>
             <div className="bv-track">
               <i style={{ width: (spent / denom) * 100 + "%" }} />
               <i
@@ -241,9 +259,16 @@ export function Money({
           </div>
         </div>
       </section>
+      <Flow
+        period={cash}
+        budget={budget}
+        from={from}
+        until={until}
+        earlier={earlierBills}
+      />
       <section className="bv-card">
         <div className="bv-section">
-          <h2>Cash flow & payday</h2>
+          <h2>Payday</h2>
         </div>
         <div className="bv-money-grid">
           <div>

@@ -26,6 +26,7 @@ import {
   usePreferences,
   useCurrencyFormatter,
 } from "@/components/preferences/PreferencesProvider";
+import { History } from "./History";
 import { WeekCalendar, RoutineWeek } from "./Week";
 import { DayMoney } from "./DayMoney";
 import { useDemoSchedule } from "./Schedule";
@@ -120,6 +121,7 @@ export function Planner({
   const [search, find] = useState("");
   const [noteQuery, setNoteQuery] = useState("");
   const [noteLabel, setNoteLabel] = useState("");
+  const [collapsed, setCollapsed] = useState(false);
   const [filter, setFilter] = useState("All");
   const [notice, tell] = useState("");
   const [showArchive, setShowArchive] = useState(false);
@@ -403,7 +405,7 @@ export function Planner({
     tell("");
     edit(item);
   }
-  async function save(item: Entry, remove = false) {
+  async function save(item: Entry, remove = false, undoGrocery?: Entry) {
     if (busy) return false;
     setUndoItem(null);
     if (!navigator.onLine || offline.queue.length) {
@@ -437,6 +439,9 @@ export function Planner({
       if (remove) {
         setUndoItem(next);
         tell("Archived " + item.title);
+      } else if (undoGrocery) {
+        setUndoItem({ ...undoGrocery, version: next.version });
+        tell("Picked up " + next.title);
       } else if (draft) tell("Saved " + item.title);
       return true;
     } catch {
@@ -621,6 +626,8 @@ export function Planner({
                   i,
                   i.kind === "Grocery" || i.cadence === "Once" ? i.day : day,
                 ),
+                false,
+                i.kind === "Grocery" && !complete ? i : undefined,
               )
             }
             disabled={busy}
@@ -722,7 +729,16 @@ export function Planner({
                     ? dateTitle
                     : view}
         </h2>
-        {view === "Tasks" || shopping ? (
+        {isDay ? (
+          <button
+            className="bv-disclosure"
+            aria-expanded={!collapsed}
+            aria-controls="day-list"
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {collapsed ? "Show" : "Hide"} · {list.length}
+          </button>
+        ) : view === "Tasks" || shopping ? (
           <select
             aria-label="Filter list"
             value={filter}
@@ -773,65 +789,88 @@ export function Planner({
           onChange={(e) => find(e.target.value)}
         />
       )}
-      {list
-        .filter(
-          (i) =>
-            !isSearch ||
-            [i.title, i.detail, i.kind]
-              .join(" ")
-              .toLowerCase()
-              .includes(search.toLowerCase()),
-        )
-        .filter(
-          (i) =>
-            !(view === "Tasks" || shopping) ||
-            filter === "All" ||
-            done(i) === (filter === "Done"),
-        )
-        .map((i) => (
-          <div key={i.id}>
-            {row(i)}
-            {view === "Meals" && i.detail && (
-              <div className="bv-ingredients">
-                {Array.from(
-                  new Set(
-                    i.detail
-                      .split(/[,\n]/)
-                      .map((t) => t.trim())
-                      .filter(Boolean),
-                  ),
-                ).map((name) => {
-                  const exists = groceries.some(
-                    (g) =>
-                      g.title.toLowerCase() === name.toLowerCase() && !done(g),
-                  );
-                  return (
-                    <button
-                      key={name}
-                      disabled={busy || exists || name.length > 160}
-                      onClick={() => ingredient(name)}
-                    >
-                      {exists ? "✓ " : "+ "}
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ))}
-      {!list.length && (
-        <p className="bv-empty">
-          {isSearch
-            ? "No matching items."
-            : shopping
-              ? "Your list is empty. Add an item or choose ingredients from Meals."
-              : "Nothing here yet. Add a " +
-                kind.toLowerCase() +
-                " to get started."}
-        </p>
+      {shopping && list.length > 0 && (
+        <div className="bv-shopping-progress">
+          <span>
+            {list.filter(done).length} of {list.length} picked up
+          </span>
+          <progress
+            aria-label="Shopping progress"
+            value={list.filter(done).length}
+            max={list.length}
+          />
+        </div>
       )}
-      {!isSearch && add(kind)}
+      <div
+        id={isDay ? "day-list" : undefined}
+        hidden={isDay && collapsed}
+        className="bv-reveal"
+        key={view + day}
+      >
+        {list
+          .filter(
+            (i) =>
+              !isSearch ||
+              [i.title, i.detail, i.kind]
+                .join(" ")
+                .toLowerCase()
+                .includes(search.toLowerCase()),
+          )
+          .filter(
+            (i) =>
+              !(view === "Tasks" || shopping) ||
+              filter === "All" ||
+              done(i) === (filter === "Done"),
+          )
+          .map((i) => (
+            <div key={i.id}>
+              {row(i)}
+              {view === "Meals" && i.detail && (
+                <details className="bv-meal">
+                  <summary>Ingredients</summary>
+                  <div className="bv-ingredients">
+                    {Array.from(
+                      new Set(
+                        i.detail
+                          .split(/[,\n]/)
+                          .map((t) => t.trim())
+                          .filter(Boolean),
+                      ),
+                    ).map((name) => {
+                      const exists = groceries.some(
+                        (g) =>
+                          g.title.toLowerCase() === name.toLowerCase() &&
+                          !done(g),
+                      );
+                      return (
+                        <button
+                          key={name}
+                          disabled={busy || exists || name.length > 160}
+                          onClick={() => ingredient(name)}
+                        >
+                          {exists ? "✓ " : "+ "}
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </details>
+              )}
+            </div>
+          ))}
+        {!list.length && (
+          <p className="bv-empty">
+            {isSearch
+              ? "No matching items."
+              : shopping
+                ? "Your list is empty. Add an item or choose ingredients from Meals."
+                : "Nothing here yet. Add a " +
+                  kind.toLowerCase() +
+                  " to get started."}
+          </p>
+        )}
+        {!isSearch && add(kind)}
+      </div>
     </section>
   );
   const money = (
@@ -1033,7 +1072,7 @@ export function Planner({
                 setUndoItem(null);
               }}
             >
-              Undo archive
+              {undoItem.metadata?.archived ? "Undo archive" : "Undo pickup"}
             </button>
           )}
           <button
@@ -1425,27 +1464,13 @@ export function Planner({
                 {focus}
                 {health ? (
                   <div className="bv-card">
+                    <History
+                      today={today}
+                      selected={day}
+                      rows={items.filter((i) => i.kind === kind)}
+                      select={select}
+                    />
                     <h2>This week</h2>
-                    {(() => {
-                      const days = Array.from({ length: 30 }, (_, i) =>
-                        shift(today, -i),
-                      );
-                      const rows = items.filter((i) => i.kind === kind);
-                      const scheduled = days.flatMap((d) =>
-                        rows.filter((i) => occurs(i, d)).map((i) => ({ i, d })),
-                      );
-                      const count = scheduled.filter(({ i, d }) =>
-                        i.checks.includes(d),
-                      ).length;
-                      return (
-                        <div className="bv-stat">
-                          {scheduled.length
-                            ? Math.round((count / scheduled.length) * 100)
-                            : 0}
-                          %<small> · completion, last 30 days</small>
-                        </div>
-                      );
-                    })()}
                     {week.map((d) => {
                       const rows = items.filter(
                         (i) => i.kind === kind && occurs(i, d),
