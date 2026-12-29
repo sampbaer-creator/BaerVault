@@ -20,6 +20,7 @@ import {
   IconX,
   IconCheck,
 } from "@tabler/icons-react";
+import { useCurrencyFormatter } from "@/components/preferences/PreferencesProvider";
 import { useOfflinePlanner } from "@/features/planner/OfflineProvider";
 import {
   blank,
@@ -38,7 +39,6 @@ import {
   draftSchema,
   budgetQuestionDay,
   effectiveMessage,
-  formatMoney,
   cadences,
   kinds,
   type ActionKind,
@@ -72,6 +72,17 @@ const tiles = [
   ["Meal", "Meal", IconToolsKitchen2],
   ["Workout", "Workout", IconBarbell],
 ] as const;
+function isHousehold(kind: ActionKind) {
+  return [
+    "Expense",
+    "Income",
+    "Budget",
+    "Category",
+    "Meal",
+    "Grocery",
+  ].includes(kind);
+}
+
 const examples = [
   "Spent $42 at Costco today",
   "Buy milk and add a task to clean tomorrow",
@@ -86,6 +97,7 @@ export function Composer({
   workspace: string;
   demo: boolean;
 }) {
+  const formatMoney = useCurrencyFormatter().format;
   const offline = useOfflinePlanner();
   const router = useRouter(),
     params = useSearchParams();
@@ -411,6 +423,25 @@ export function Composer({
     }
   }
   const canUse = Boolean(today);
+  const view = params.get("view");
+  const suggestions =
+    view === "Groceries" || view === "Meals"
+      ? [
+          "Buy milk",
+          "How much is left in groceries?",
+          "Spent $42 at Costco today",
+        ]
+      : view === "Tasks" || view === "Today"
+        ? ["Add a task to clean tomorrow", ...examples.slice(0, 2)]
+        : examples;
+  const sharedCount = rows.filter((r) => isHousehold(r.kind)).length;
+  const amountFor = (kind: "Income" | "Expense") =>
+    rows.reduce(
+      (sum, r) =>
+        sum +
+        (r.kind === kind && !r.operation ? Math.round(r.amount * 100) : 0),
+      0,
+    ) / 100;
   return (
     <>
       <Portal>
@@ -454,7 +485,10 @@ export function Composer({
       >
         {panel === "quick" && !rows.length && (
           <>
-            <div className="bv-quick-grid">
+            <p className="bv-caption">
+              Choose an entry to review before saving.
+            </p>
+            <div className="bv-quick-grid bv-reveal">
               {tiles.map(([kind, label, Icon]) => (
                 <button
                   key={kind}
@@ -463,6 +497,7 @@ export function Composer({
                 >
                   <Icon size={24} />
                   <span>{label}</span>
+                  <small>{isHousehold(kind) ? "Household" : "Private"}</small>
                 </button>
               ))}
               <button onClick={() => setPanel("chat")}>
@@ -474,6 +509,7 @@ export function Composer({
                   <button key={kind} onClick={() => startDraft(kind)}>
                     <IconPlus size={24} />
                     <span>{kind}</span>
+                    <small>Private</small>
                   </button>
                 ),
               )}
@@ -499,7 +535,7 @@ export function Composer({
                   <h2>What can I help with?</h2>
                   <p>Log spending, plan your day, or ask about your budget.</p>
                   <div>
-                    {examples.map((s) => (
+                    {suggestions.map((s) => (
                       <button
                         key={s}
                         disabled={!canUse || busy || rows.length > 0}
@@ -519,7 +555,8 @@ export function Composer({
               )}
               {busy && !locked && (
                 <div className="bv-chat-line" role="status">
-                  Working on it…
+                  <span className="bv-thinking" aria-hidden="true" /> Preparing
+                  your reply…
                 </div>
               )}
             </div>
@@ -540,6 +577,19 @@ export function Composer({
               <span>
                 {rows.length} {rows.length === 1 ? "entry" : "entries"}
               </span>
+            </div>
+            <div className="bv-impact" aria-live="polite">
+              <span>
+                {sharedCount} shared · {rows.length - sharedCount} private
+              </span>
+              {amountFor("Expense") > 0 && (
+                <strong>
+                  New expenses {formatMoney(amountFor("Expense"))}
+                </strong>
+              )}
+              {amountFor("Income") > 0 && (
+                <strong>New income {formatMoney(amountFor("Income"))}</strong>
+              )}
             </div>
             <fieldset disabled={busy || locked} className="bv-assistant-fields">
               {rows.map((r, i) => {
@@ -573,7 +623,7 @@ export function Composer({
                             {r.category ? " · " + r.category : ""}
                           </small>
                           <small>
-                            {finance || ["Grocery", "Meal"].includes(r.kind)
+                            {isHousehold(r.kind)
                               ? "Shared household"
                               : "Private"}
                             {r.clock ? " · " + r.clock : ""}
@@ -831,7 +881,10 @@ export function Composer({
                 ? "Demo stays in this browser."
                 : "Commands and budget totals stay within BaerVault. Optional voice dictation uses your browser’s speech service."}
             </p>
-            <div className="bv-chat-compose">
+            <div
+              className="bv-chat-compose"
+              data-listening={voice === "Listening…"}
+            >
               <textarea
                 aria-label="Message BaerVault"
                 placeholder="Ask or add something…"
@@ -843,7 +896,10 @@ export function Composer({
               <button
                 type="button"
                 className="bv-icon"
-                aria-label="Dictate message"
+                aria-pressed={voice === "Listening…"}
+                aria-label={
+                  voice === "Listening…" ? "Stop dictation" : "Dictate message"
+                }
                 onClick={listen}
               >
                 <IconMicrophone size={19} />
@@ -857,7 +913,9 @@ export function Composer({
               </button>
             </div>
             {voice && (
-              <p className="bv-caption">{voice} · Browser speech service</p>
+              <p className="bv-caption" role="status">
+                {voice} · Browser speech service
+              </p>
             )}
             {chat.length > 0 && (
               <button

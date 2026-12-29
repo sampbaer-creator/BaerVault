@@ -20,6 +20,13 @@ Open `/demo` to explore an August 2026 example. Reload to reset the in-memory pl
 
 Apply `supabase/migrations/20261227021622_planner_items.sql` after the earlier migrations when setting up a new database. Clerk tokens must include the active organization and subject. The planner table uses row-level security. Only meals and groceries are shared, and entries cannot change their owner, household or type after creation. Conflicting edits require reloading. Changing a plan never automatically creates a purchase.
 
+### Reviewing daily activity
+
+- Select a date in Health’s 30-day grid to review that day. The streak counts consecutive scheduled days with every routine complete in the displayed window. It ignores unscheduled dates and gives you the rest of today to finish.
+- Open Money and choose Projection for the running net of the selected period, Daily for income and spending, or Categories for itemized purchases. Earlier unpaid bills reduce the starting projection. Category bars always compare the entire month against the plan. Expand Daily figures for exact values without using chart tooltips.
+- Open a meal’s Ingredients section to add groceries. After marking an item picked up online, use Undo pickup to put it back on the list. A pickup alone never creates an expense.
+- Quick Add identifies private and household entries. Review totals count new income and expenses separately and exclude monthly plans and updates to existing entries.
+
 ## Assistant and quick add
 
 Every signed-in and demo workspace page has Quick Add and the assistant. Expenses and income enter the existing household ledger, category plans set the total for their selected month, and planner entries use their existing privacy rules. Confirming a batch is atomic and retries with the same batch ID are idempotent. The demo uses local example data and resets on reload.

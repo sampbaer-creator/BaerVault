@@ -1,0 +1,237 @@
+.bv-flow {
+  --bv-out: #c65d40;
+  --bv-due: #c49227;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bv-flow .bv-section,
+.bv-key,
+.bv-impact,
+.bv-shopping-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.bv-flow .bv-switch {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.bv-flow .bv-switch button,
+.bv-disclosure {
+  padding: 8px 12px;
+  min-height: 40px;
+  font-size: var(--type-small);
+}
+.bv-flow .recharts-wrapper {
+  font-size: var(--type-caption);
+}
+.bv-key,
+.bv-impact,
+.bv-disclosure,
+.bv-shopping-progress,
+.bv-flow details,
+.bv-meal {
+  font-size: var(--type-small);
+}
+.bv-key {
+  margin-top: 12px;
+}
+.bv-key span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--app-accent);
+  border-radius: 3px;
+  margin-right: 4px;
+}
+.bv-key span:nth-child(2)::before {
+  background: var(--bv-out);
+}
+.bv-key span:last-child::before {
+  background: var(--bv-due);
+}
+.bv-flow summary,
+.bv-meal summary {
+  cursor: pointer;
+  padding: 12px 0;
+  min-height: 44px;
+}
+.bv-flow details p {
+  padding: 8px 0;
+}
+.bv-flow details {
+  border-top: 1px solid var(--app-border);
+}
+.bv-meter {
+  display: block;
+  height: 6px;
+  background: var(--app-border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.bv-meter i {
+  display: block;
+  height: 100%;
+  background: var(--app-accent);
+}
+.bv-history {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.bv-heat {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.bv-heat button {
+  border-radius: var(--radius-sm);
+  min-height: 40px;
+  background: var(--app-accent-soft);
+  color: var(--app-text-strong);
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+.bv-heat [data-level="none"] {
+  background: transparent;
+  border: 1px dashed var(--app-border);
+}
+.bv-heat [data-level="partial"] {
+  background: color-mix(in srgb, var(--app-accent) 32%, var(--app-surface));
+}
+.bv-heat [data-level="full"] {
+  background: var(--app-accent);
+  color: var(--app-surface);
+}
+.bv-heat [aria-pressed="true"] {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+.bv-disclosure,
+.bv-impact {
+  border-radius: var(--radius-md);
+  background: var(--app-accent-soft);
+  color: var(--app-text-strong);
+}
+.bv-impact {
+  padding: 12px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.bv-shopping-progress {
+  margin: 8px 0 16px;
+}
+.bv-shopping-progress progress {
+  flex: 1;
+  min-width: 72px;
+  accent-color: var(--app-accent);
+  height: 12px;
+}
+.bv-meal {
+  padding-left: 40px;
+}
+.bv-chat-compose:focus-within,
+:is(.bv-plan, .bv-composer-body) :is(button, summary, a):focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.bv-chat-compose[data-listening="true"] {
+  border-color: var(--app-accent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--app-accent) 30%, transparent);
+}
+.bv-thinking {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-reveal,
+  .bv-impact,
+  .bv-draft-summary,
+  .bv-global-toast,
+  .bv-chat-line,
+  .bv-flow details[open] p {
+    animation: bv-arrive var(--duration-base) var(--ease-standard);
+  }
+  :is(.bv-check, .bv-dot)[aria-pressed="true"] svg path {
+    stroke-dasharray: 32;
+    animation: bv-draw 320ms var(--ease-standard);
+  }
+  :is(.bv-switch, .bv-heat, .bv-quick-grid, .bv-checks) button,
+  .bv-check span {
+    transition:
+      background-color var(--duration-fast),
+      scale var(--duration-fast);
+  }
+  :is(.bv-switch, .bv-heat, .bv-quick-grid, .bv-checks) button:active,
+  .bv-check:active span {
+    scale: 0.95;
+  }
+  .bv-chat-compose[data-listening="true"] {
+    animation: bv-listening 1.2s ease-in-out infinite alternate;
+  }
+  .bv-thinking {
+    animation: bv-turn 0.8s linear infinite;
+  }
+}
+@keyframes bv-listening {
+  to {
+    box-shadow: 0 4px 24px
+      color-mix(in srgb, var(--app-accent) 55%, transparent);
+  }
+}
+@keyframes bv-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bv-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes bv-draw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 540px) {
+  .bv-flow .bv-switch {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .bv-flow .bv-switch button {
+    flex: 1;
+    font-size: var(--type-caption);
+    padding: 8px 4px;
+  }
+  .bv-quick-grid button {
+    padding: 8px 4px;
+    overflow-wrap: anywhere;
+  }
+  .bv-heat button,
+  .bv-disclosure,
+  .bv-flow .bv-switch button {
+    min-height: 44px;
+  }
+}
+.bv-quick-grid small {
+  font-size: var(--type-caption);
+  color: var(--app-text-muted);
+}
+.bv-flow,
+.bv-history,
+.bv-plan :is(summary, button) {
+  scroll-margin-block: 80px 160px;
+}
